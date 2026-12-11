@@ -15,6 +15,7 @@ import Button from "../common/Button";
 import StatusBadge from "../common/StatusBadge";
 import Image from "../common/Image";
 import Input from "../common/Input";
+import ConfirmationBox from "../common/ConfirmationBox";
 import { chatWindow, messagePop } from "../common/animations";
 
 /**
@@ -84,6 +85,8 @@ const ClockerIA = () => {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const scrollRef = useRef(null);
 
@@ -144,12 +147,22 @@ const ClockerIA = () => {
     }
   };
 
-  const clearChat = async () => {
-    if (window.confirm("Do you want to clear your history with Clo AI?")) {
+  const handleConfirmClear = async () => {
+    if (!token) return;
+    setClearing(true);
+    try {
       const res = await api.deleteChatConversation(token, 0);
       if (res.success) {
         setMessages([]);
+        setConfirmClear(false);
+      } else {
+        addNotification("Error", "Could not clear Clo IA history", "error");
       }
+    } catch (err) {
+      console.error("Error clearing AI history", err);
+      addNotification("Error", "Could not clear Clo IA history", "error");
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -210,7 +223,7 @@ const ClockerIA = () => {
               </div>
               <div className="flex gap-1">
                 <Button
-                  onClick={clearChat}
+                  onClick={() => setConfirmClear(true)}
                   icon={faTrash}
                   variant="blue"
                   className="hover:bg-vgswhite/10 px-2! py-1! text-sm"
@@ -278,6 +291,20 @@ const ClockerIA = () => {
           className="w-15 h-15 rounded-full cursor-pointer shadow-lg border-2 border-vgswhite"
         />
       </motion.div>
+
+      <ConfirmationBox
+        isOpen={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        onConfirm={handleConfirmClear}
+        variant="rec"
+        icon={faTrash}
+        confirmIcon={faTrash}
+        title="Clear conversation?"
+        description="This will permanently delete your chat history with Clo IA."
+        confirmText="Clear"
+        cancelText="Cancel"
+        loading={clearing}
+      />
     </aside>
   );
 };

@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
       terserOptions: {
         compress: {
           drop_debugger: true,
-          pure_funcs: ["console.debug"],
+          pure_funcs: ["console.debug", "console.log", "console.info", "console.warn"],
         },
       },
       rollupOptions: {

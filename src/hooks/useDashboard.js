@@ -170,17 +170,15 @@ export const useDashboard = (allTabs) => {
 
   const handleDeleteUser = useCallback(
     async (id) => {
-      if (window.confirm("Are you sure you want to delete this user?")) {
-        const lId = "delete-user";
-        showLoading(lId, "Admin", "Deleting user...");
-        try {
-          const res = await api.deleteUser(token, id);
-          if (res.success) handleActionSuccess();
-        } catch (error) {
-          console.error("Error deleting user:", error);
-        } finally {
-          hideLoading(lId);
-        }
+      const lId = "delete-user";
+      showLoading(lId, "Admin", "Deleting user...");
+      try {
+        const res = await api.deleteUser(token, id);
+        if (res.success) handleActionSuccess();
+      } catch (error) {
+        console.error("Error deleting user:", error);
+      } finally {
+        hideLoading(lId);
       }
     },
     [token, handleActionSuccess, showLoading, hideLoading],

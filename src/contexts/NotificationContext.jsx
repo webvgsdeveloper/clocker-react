@@ -15,10 +15,29 @@ export const useNotification = () => useContext(NotificationContext);
 // How many toasts may stack on screen at once; older ones drop off the top.
 const MAX_VISIBLE_TOASTS = 3;
 
+// Read/deleted state is persisted so it survives within the session and is
+// ready to back onto an API later.
+// shortcut: in-memory notification ids reset each reload, so this only keeps
+// state across reloads once a backend supplies stable ids; wire that then.
+const READ_KEY = "vgs_notif_read_ids";
+const DELETED_KEY = "vgs_notif_deleted_ids";
+
+const loadIdSet = (key) => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  } catch {
+    return new Set();
+  }
+};
+const saveIdSet = (key, set) =>
+  localStorage.setItem(key, JSON.stringify([...set]));
+
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [activeToasts, setActiveToasts] = useState([]);
   const [mutedUserIds, setMutedUserIds] = useState([]);
+  const [readIds, setReadIds] = useState(() => loadIdSet(READ_KEY));
+  const [deletedIds, setDeletedIds] = useState(() => loadIdSet(DELETED_KEY));
   const audioEnabled = useRef(false);
   const loadingTimeouts = useRef({});
 
@@ -36,6 +55,9 @@ export const NotificationProvider = ({ children }) => {
 
   const activeToastsRef = useRef(activeToasts);
   activeToastsRef.current = activeToasts;
+
+  const notificationsRef = useRef(notifications);
+  notificationsRef.current = notifications;
 
   const updateMutedUsers = useCallback((ids) => {
     setMutedUserIds(ids);
@@ -64,7 +86,7 @@ export const NotificationProvider = ({ children }) => {
       }
 
       const id = customId || Date.now();
-      
+
       if (type === "loading" && activeToastsRef.current.some(t => t.id === id)) {
         return id;
       }
@@ -125,6 +147,17 @@ export const NotificationProvider = ({ children }) => {
     [],
   );
 
+  // A one-off toast that does NOT enter the notification list — for action
+  // confirmations like "Notification deleted".
+  const showToast = useCallback((title, message, type = "success") => {
+    setActiveToasts((prev) =>
+      [
+        ...prev,
+        { id: `toast-${Date.now()}`, title, message, type, date: new Date() },
+      ].slice(-MAX_VISIBLE_TOASTS),
+    );
+  }, []);
+
   /**
    * @param {string} loaderId
    */
@@ -145,25 +178,73 @@ export const NotificationProvider = ({ children }) => {
     removeToast(loaderId);
   }, [removeToast]);
 
-  const markAllAsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const markAsRead = useCallback((id) => {
+    setReadIds((prev) => {
+      const next = new Set(prev).add(id);
+      saveIdSet(READ_KEY, next);
+      return next;
+    });
   }, []);
+
+  const markAsUnread = useCallback((id) => {
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      saveIdSet(READ_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const markAllAsRead = useCallback(() => {
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      notificationsRef.current.forEach((n) => next.add(n.id));
+      saveIdSet(READ_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const removeNotification = useCallback((id) => {
+    setDeletedIds((prev) => {
+      const next = new Set(prev).add(id);
+      saveIdSet(DELETED_KEY, next);
+      return next;
+    });
+  }, []);
+
+  // The list consumers see: transient "loading" toasts and deleted items are
+  // excluded, and each item carries its resolved read state.
+  const visibleNotifications = useMemo(
+    () =>
+      notifications
+        .filter((n) => n.type !== "loading" && !deletedIds.has(n.id))
+        .map((n) => ({ ...n, read: n.read || readIds.has(n.id) })),
+    [notifications, readIds, deletedIds],
+  );
 
   const value = useMemo(
     () => ({
-      notifications,
+      notifications: visibleNotifications,
       addNotification,
+      showToast,
       showLoading,
       hideLoading,
+      markAsRead,
+      markAsUnread,
       markAllAsRead,
+      removeNotification,
       updateMutedUsers,
     }),
     [
-      notifications,
+      visibleNotifications,
       addNotification,
+      showToast,
       showLoading,
       hideLoading,
+      markAsRead,
+      markAsUnread,
       markAllAsRead,
+      removeNotification,
       updateMutedUsers,
     ],
   );
