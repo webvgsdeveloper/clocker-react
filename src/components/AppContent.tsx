@@ -1,4 +1,4 @@
-// src/components/AppContent.jsx
+// src/components/AppContent.tsx
 import { lazy, Suspense } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { faCircleNotch } from "@fortawesome/free-solid-svg-icons";

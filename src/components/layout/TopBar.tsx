@@ -9,7 +9,6 @@ interface TopBarProps {
   onMenuClick: () => void;
 }
 
-// Page title plus the notification bell; holds the menu button on mobile.
 const TopBar = ({ title, onMenuClick }: TopBarProps) => (
   <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-vgsblack/[0.08] bg-vgswhite px-4 sm:px-6 lg:px-8">
     <div className="flex min-w-0 items-center gap-3">

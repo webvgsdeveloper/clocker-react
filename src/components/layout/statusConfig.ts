@@ -26,8 +26,7 @@ export interface StatusEntry {
   confirm?: StatusConfirm;
 }
 
-// `confirm` holds the copy of the confirmation dialog shown before switching
-// to a status, so nobody changes it by mistake.
+// `confirm` holds dialog copy shown before switching statuses.
 export const STATUS_CONFIG: Record<string, StatusEntry> = {
   online: {
     classes: "bg-green-500 text-vgswhite border-green-600",
@@ -63,12 +62,6 @@ export const STATUS_CONFIG: Record<string, StatusEntry> = {
       action: "Be right back",
     },
   },
-  /*bathroom: {
-    classes: "bg-indigo-400 text-white border-indigo-500",
-    label: "Bathroom",
-    icon: faToilet,
-    description: "You are in the bathroom.",
-  },*/
   rec: {
     classes: "bg-vgsred text-vgswhite border-vgsred",
     label: "Recording",
@@ -123,17 +116,15 @@ export const STATUS_CONFIG: Record<string, StatusEntry> = {
 export const getStatusConfig = (status?: string | null): StatusEntry =>
   STATUS_CONFIG[status?.toLowerCase() ?? ""] ?? STATUS_CONFIG.default;
 
-// Background class of a status, e.g. "bg-green-500", for dots and markers.
 export const getStatusDotClass = (status?: string | null): string | undefined =>
   getStatusConfig(status)
     .classes.split(" ")
     .find((cls) => cls.startsWith("bg-"));
 
-// True while the user counts as present (any status except offline/unknown).
 export const isLiveStatus = (status?: string | null): boolean =>
   !!status && !["offline", "default"].includes(status.toLowerCase());
 
-// Statuses the history endpoints accept as a filter; any other returns a 400.
+// History endpoints reject unlisted statuses with 400.
 export const HISTORY_STATUSES = [
   "online",
   "break",
@@ -145,7 +136,7 @@ export const HISTORY_STATUSES = [
   "offline",
 ];
 
-// Statuses a user can pick by hand; offline is reached by logging out.
+// Offline is reached by logging out.
 const UNSELECTABLE_STATUSES = ["default", "offline"];
 
 export const SELECTABLE_STATUSES: [string, StatusEntry][] = Object.entries(

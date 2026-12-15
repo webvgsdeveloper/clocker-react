@@ -25,10 +25,7 @@ interface InputOption {
   label: ReactNode;
 }
 
-// Los atributos nativos (value, defaultValue, placeholder, readOnly,
-// autoComplete, name, required, disabled, ...) se heredan de InputHTMLAttributes
-// y se reenvían al control subyacente; onChange/onFocus/onBlur y type se
-// redefinen con tipos propios del componente.
+// Native input attributes are forwarded; onChange, onFocus, onBlur, and type use custom signatures.
 interface InputProps
   extends Omit<
     InputHTMLAttributes<HTMLInputElement>,

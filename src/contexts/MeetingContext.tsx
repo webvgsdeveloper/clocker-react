@@ -1,4 +1,4 @@
-// src/contexts/MeetingContext.jsx
+// src/contexts/MeetingContext.tsx
 import {
   createContext,
   useContext,
@@ -27,7 +27,6 @@ import type {
   MeetingSettings,
 } from "../types";
 
-/** Reunión activa tal como la mantiene este contexto tras unirse. */
 interface ActiveMeeting {
   event: Partial<EventRecord>;
   isHost: boolean;
@@ -74,17 +73,14 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
   const { user, token, socket } = useAuth();
   const { addNotification } = useNotification();
 
-  // Active meeting state
   const [activeMeeting, setActiveMeeting] = useState<ActiveMeeting | null>(
     null,
   );
-  // activeMeeting = { event, isHost, meetingCode, meetingType, settings }
 
   const [isJoining, setIsJoining] = useState(false);
   const [isJoined, setIsJoined] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
 
-  // Local media state
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
 
@@ -93,7 +89,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const screenStreamRef = useRef<MediaStream | null>(null);
 
-  // Device selection (camera / microphone)
   const [availableDevices, setAvailableDevices] = useState<MediaDeviceList>({
     cameras: [],
     microphones: [],
@@ -107,16 +102,13 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     microphoneId: null,
   });
 
-  // WebRTC multi-peer connections: { [socket_id]: RTCPeerConnection }
   const peerConnections = useRef<Record<string, RTCPeerConnection>>({});
   const iceQueue = useRef(new IceCandidateQueue());
 
-  // Remote peers information: { [socket_id]: { socket_id, stream, user_id, name, profile_picture, is_host, is_audio_muted, is_video_off, is_sharing } }
   const [remotePeers, setRemotePeers] = useState<Record<string, MeetingPeer>>(
     {},
   );
 
-  // Synchronize refs with state
   const isJoinedRef = useRef(isJoined);
   const activeMeetingRef = useRef(activeMeeting);
 
@@ -132,9 +124,7 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     localStreamRef.current = localStream;
   }, [localStream]);
 
-  // Clean all WebRTC connections and stop tracks
   const cleanupConnections = useCallback(() => {
-    // Close and remove all peer connections
     Object.entries(peerConnections.current).forEach(([socketId, pc]) => {
       try {
         pc.onicecandidate = null;
@@ -148,13 +138,11 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     peerConnections.current = {};
     iceQueue.current.clear();
 
-    // Stop screen share if any
     if (screenStreamRef.current) {
       screenStreamRef.current.getTracks().forEach((track) => track.stop());
       screenStreamRef.current = null;
     }
 
-    // Stop local media tracks
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((track) => track.stop());
       localStreamRef.current = null;
@@ -169,7 +157,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     setActiveMeeting(null);
   }, []);
 
-  // Update peer information with stream
   const updatePeerStream = useCallback(
     (
       socketId: string,
@@ -190,7 +177,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  // Initiate or prepare a peer connection
   const initiatePeerConnection = useCallback(
     async (
       remoteSocketId: string,
@@ -199,7 +185,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     ) => {
       if (!user) return null;
 
-      // If connection already exists, return it
       if (peerConnections.current[remoteSocketId]) {
         return peerConnections.current[remoteSocketId];
       }
@@ -211,7 +196,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       const pc = new RTCPeerConnection(ICE_SERVERS);
       peerConnections.current[remoteSocketId] = pc;
 
-      // 1. Add local tracks to connection
       if (localStreamRef.current) {
         const localStream = localStreamRef.current;
         localStream.getTracks().forEach((track) => {
@@ -219,7 +203,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
         });
       }
 
-      // 2. Handle ICE candidates generated locally
       pc.onicecandidate = (event) => {
         if (event.candidate && socket) {
           socket.emit("meeting_signal_ice", {
@@ -234,7 +217,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
         }
       };
 
-      // Connection quality indicator per peer
       pc.onconnectionstatechange = () => {
         setRemotePeers((prev) =>
           prev[remoteSocketId]
@@ -249,7 +231,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
         );
       };
 
-      // 3. Receive remote stream
       pc.ontrack = (event) => {
         console.log(
           `[MeetingContext] Remote track received from ${remoteSocketId}:`,
@@ -265,7 +246,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
         updatePeerStream(remoteSocketId, new MediaStream(remoteStream.getTracks()), peerInfo);
       };
 
-      // Store initial peer metadata if provided
       if (peerInfo) {
         setRemotePeers((prev) => ({
           ...prev,
@@ -277,7 +257,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
         }));
       }
 
-      // 4. If initiator, create and send Offer
       if (isInitiator && socket) {
         try {
           const offer = await pc.createOffer();
@@ -304,7 +283,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     [user, socket, updatePeerStream]
   );
 
-  // Start local media (Audio / Video)
   const startLocalMedia = useCallback(
     async (meetingType = "video", muteOnEntry = false) => {
       const constraints = {
@@ -350,14 +328,12 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     [addNotification]
   );
 
-  // Join a meeting using its code
   const joinMeeting = useCallback(
     async (meetingCode: string) => {
       if (!meetingCode || !token || !socket || !user) return;
 
       setIsJoining(true);
       try {
-        // Step 1: Validate meeting code with backend
         const res = await api.getMeetingInfo(token, meetingCode);
         const eventData = res?.data?.event || res?.data;
 
@@ -389,12 +365,10 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
           settings: eventData.meeting_settings || {},
         });
 
-        // Step 2: Start local media
         await startLocalMedia(meetingType, muteOnEntry);
 
         setIsJoined(true);
 
-        // Step 3: Emit join event through Socket.IO
         socket.emit("meeting_join", {
           meeting_code: meetingCode,
           user_id: user.user_id,
@@ -415,7 +389,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     [token, socket, user, startLocalMedia, cleanupConnections, addNotification]
   );
 
-  // Leave meeting voluntarily
   const leaveMeeting = useCallback(() => {
     if (activeMeeting && socket) {
       socket.emit("meeting_leave", {
@@ -427,7 +400,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     addNotification("Meeting Ended", "You have left the meeting.", "info", true);
   }, [activeMeeting, socket, cleanupConnections, addNotification]);
 
-  // Host terminates meeting for all participants
   const endMeetingForAll = useCallback(() => {
     if (activeMeeting && activeMeeting.isHost && socket) {
       socket.emit("meeting_end_for_all", {
@@ -444,7 +416,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     );
   }, [activeMeeting, socket, cleanupConnections, addNotification]);
 
-  // Toggle Audio (Mute / Unmute)
   const toggleAudio = useCallback(() => {
     if (!localStreamRef.current) return;
     const nextMuted = !isAudioMuted;
@@ -461,7 +432,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isAudioMuted, activeMeeting, socket]);
 
-  // Toggle Video (Camera On / Off)
   const toggleVideo = useCallback(() => {
     if (!localStreamRef.current) return;
     const nextVideoOff = !isVideoOff;
@@ -478,12 +448,11 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isVideoOff, activeMeeting, socket]);
 
-  // Refresh the list of available cameras / microphones
   const refreshDevices = useCallback(async () => {
     setAvailableDevices(await listMediaDevices());
   }, []);
 
-  // Switch the active camera or microphone without renegotiating (replaceTrack)
+  // Switch active device via replaceTrack without renegotiating.
   const switchDevice = useCallback(
     async (kind: string, deviceId: string) => {
       if (!localStreamRef.current) return;
@@ -531,7 +500,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
   const stopScreenShare = useCallback(() => {
     if (!isScreenSharing) return;
 
-    // Restore camera track to all senders
     const cameraTrack = localStreamRef.current?.getVideoTracks()[0];
     if (cameraTrack) {
       Object.values(peerConnections.current).forEach((pc) => {
@@ -557,7 +525,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isScreenSharing, activeMeeting, socket]);
 
-  // Start / Stop Screen Sharing
   const startScreenShare = useCallback(async () => {
     if (!localStreamRef.current || isScreenSharing) return;
 
@@ -568,7 +535,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       const screenTrack = screenStream.getVideoTracks()[0];
       screenStreamRef.current = screenStream;
 
-      // Replace video track in all active RTCPeerConnections
       Object.values(peerConnections.current).forEach((pc) => {
         const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
         if (sender) {
@@ -585,7 +551,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
         });
       }
 
-      // Handle user stopping screen share via browser's native bar
       screenTrack.onended = () => {
         stopScreenShare();
       };
@@ -603,11 +568,9 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
   const addNotificationRef = useRef(addNotification);
   addNotificationRef.current = addNotification;
 
-  // Socket.IO signaling event listeners
   useEffect(() => {
     if (!socket || !user) return;
 
-    // 1. Existing peers list received after joining
     const handleMeetingJoined = async ({
       peers,
     }: {
@@ -621,7 +584,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    // 2. New peer joined the room
     const handlePeerJoined = async (newPeer: MeetingPeer) => {
       if (!isJoinedRef.current || !activeMeetingRef.current) return;
       if (newPeer?.socket_id) {
@@ -636,7 +598,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       await iceQueue.current.drain(pc, socketId);
     };
 
-    // 3. WebRTC Offer received
     const handleSignalOffer = async ({
       from_socket_id,
       offer,
@@ -675,7 +636,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    // 4. WebRTC Answer received
     const handleSignalAnswer = async ({
       from_socket_id,
       answer,
@@ -699,7 +659,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    // 5. ICE Candidate received (con buffer temporal)
     const handleSignalIce = async ({
       from_socket_id,
       candidate,
@@ -725,7 +684,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    // 6. Peer toggled mic or camera
     const handlePeerMediaChanged = ({
       socket_id,
       is_audio_muted,
@@ -749,7 +707,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       });
     };
 
-    // 7. Peer toggled screen share
     const handlePeerScreenShare = ({
       socket_id,
       is_sharing,
@@ -770,7 +727,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       });
     };
 
-    // 8. Peer left the room
     const handlePeerLeft = ({ socket_id }: { socket_id: string }) => {
       if (!isJoinedRef.current || !activeMeetingRef.current) return;
       console.log(`[MeetingContext] Peer left: ${socket_id}`);
@@ -789,7 +745,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
       });
     };
 
-    // 9. Meeting ended by host
     const handleMeetingEndedByHost = ({ message }: { message?: string }) => {
       if (!isJoinedRef.current || !activeMeetingRef.current) return;
       cleanupConnectionsRef.current();
@@ -825,7 +780,6 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [socket, user]);
 
-  // Warn on beforeunload if user is in an active meeting
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (isJoinedRef.current && activeMeetingRef.current) {
@@ -839,7 +793,7 @@ export const MeetingProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  // Clean WebRTC connections ONLY on provider unmount (app logout or close)
+  // Clean WebRTC connections only on provider unmount (logout or app close).
   useEffect(() => {
     return () => {
       cleanupConnections();

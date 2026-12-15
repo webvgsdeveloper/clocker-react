@@ -1,4 +1,4 @@
-// src/components/events/EventsPanel.jsx
+// src/components/events/EventsPanel.tsx
 import { useState, useEffect, useCallback, useMemo, type FormEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { IconProp } from "@fortawesome/fontawesome-svg-core";
@@ -73,12 +73,10 @@ const EventsPanel = () => {
     totalPages: 1,
   });
 
-  // Filter states
-  const [scope, setScope] = useState("all"); // 'all' or 'my_events'
+  const [scope, setScope] = useState("all");
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Modals
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventRecord | null>(null);
   const [detailEventId, setDetailEventId] = useState<Id | null>(null);
@@ -89,7 +87,6 @@ const EventsPanel = () => {
   const [isJoinCodeModalOpen, setIsJoinCodeModalOpen] = useState(false);
   const [joinCodeInput, setJoinCodeInput] = useState("");
 
-  // Quick attendance action loading id
   const [actionLoadingId, setActionLoadingId] = useState<Id | null>(null);
 
   const fetchEvents = useCallback(async () => {
@@ -245,7 +242,6 @@ const EventsPanel = () => {
         )}
       </AnimatePresence>
 
-      {/* Toolbar: title, scope, filters, actions */}
       <motion.header
         variants={slideInLeft}
         className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-vgswhite p-4 rounded-xl border border-vgsgray/20 shadow-xs"
@@ -324,7 +320,6 @@ const EventsPanel = () => {
         </div>
       </motion.header>
 
-      {/* Events grid */}
       <motion.section variants={fadeInUp} className="w-full">
         {loading ? (
           <div className="text-center py-20 text-vgsgray">

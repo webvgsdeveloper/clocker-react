@@ -17,7 +17,6 @@ export const formatDuration = (minutes: number | null): string => {
   return `${hours}h ${remainingMinutes}min`;
 };
 
-// Formats a number of seconds as HH:MM:SS.
 export const formatClock = (totalSeconds: number): string => {
   const pad = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(totalSeconds / 3600);
@@ -27,7 +26,6 @@ export const formatClock = (totalSeconds: number): string => {
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 };
 
-// Formatear fecha
 export const formatDateTime = (dateString?: string | null): string => {
   if (!dateString) return "";
 

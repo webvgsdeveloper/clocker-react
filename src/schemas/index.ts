@@ -1,5 +1,4 @@
 // src/schemas/index.ts
-// Barrel público de la capa de esquemas (validación en los límites con Zod).
 export * from "./common.schema";
 export * from "./auth.schema";
 export * from "./status.schema";

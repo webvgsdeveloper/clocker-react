@@ -20,16 +20,14 @@ import Badge from "../common/Badge";
 import LoadingFallback from "../common/LoadingFallback";
 
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
-// Type-only import keeps the picker lazily split; the string literals are cast
-// to the library's enums without eagerly loading it.
+// Type-only import keeps the picker lazily split.
 import type { EmojiStyle, Theme, Categories } from "emoji-picker-react";
 
 interface ChatComposerProps {
   onSend: (message: string, file: File | null) => boolean | Promise<boolean>;
 }
 
-// onSend returns true when the server accepted the message, so we only clear
-// the input and attachment on success.
+// Clear input and attachment only after onSend succeeds.
 const ChatComposer = ({ onSend }: ChatComposerProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

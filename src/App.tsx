@@ -1,4 +1,4 @@
-// src/App.jsx
+// src/App.tsx
 import { lazy, Suspense } from "react";
 import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";

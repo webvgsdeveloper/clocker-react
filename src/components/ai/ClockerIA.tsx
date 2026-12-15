@@ -31,9 +31,6 @@ interface MessageItemProps {
   currentUserId?: Id;
 }
 
-/**
- * MessageItem
- */
 const MessageItem = memo(({ message, currentUserId }: MessageItemProps) => {
   const isMe = Number(message.sender_id) === Number(currentUserId);
 
@@ -74,9 +71,6 @@ const MessageItem = memo(({ message, currentUserId }: MessageItemProps) => {
 
 MessageItem.displayName = "MessageItem";
 
-/**
- * TypingIndicator
- */
 const TypingIndicator = () => (
   <motion.div
     initial={{ opacity: 0, scale: 0.8 }}

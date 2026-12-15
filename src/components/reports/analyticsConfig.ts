@@ -37,8 +37,7 @@ export const formatAxisValue = (value?: number, isPayroll = false): string => {
 export const getFirstName = (name?: string): string =>
   name ? name.trim().split(" ")[0] : "User";
 
-// Quick date presets shown next to the range picker. Each returns [start, end]
-// with full day boundaries so the metrics query covers the whole span.
+// Date presets returning full-day [start, end] boundaries.
 export const DATE_PRESETS: { key: string; label: string }[] = [
   { key: "today", label: "Today" },
   { key: "week", label: "This week" },
@@ -53,19 +52,17 @@ export const getPresetRange = (key: string): [Date, Date] => {
   start.setHours(0, 0, 0, 0);
 
   if (key === "week") {
-    const dow = start.getDay(); // 0 = Sunday
-    start.setDate(start.getDate() - (dow === 0 ? 6 : dow - 1)); // back to Monday
+    const dow = start.getDay();
+    start.setDate(start.getDate() - (dow === 0 ? 6 : dow - 1));
   } else if (key === "fortnight") {
     start.setDate(start.getDate() <= 15 ? 1 : 16);
   } else if (key === "month") {
     start.setDate(1);
   }
-  // "today" keeps start at the beginning of the current day.
   return [start, end];
 };
 
-// Thresholds for flagging atypical rows. Anomalies are relative to the dataset
-// average (so they adapt to the selected period) but never below the floor.
+// Anomaly thresholds relative to dataset average with minimum floors.
 export const ANOMALY = {
   overrateFloorMin: 45,
   overrateFactor: 1.75,

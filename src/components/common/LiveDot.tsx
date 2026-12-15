@@ -6,8 +6,6 @@ interface LiveDotProps {
   live?: boolean;
 }
 
-// Small dot in the color of a status. It only pulses while `live` is true,
-// since it is the one loop that reflects real, ongoing data.
 const LiveDot = ({ status, live = true }: LiveDotProps) => {
   const color = getStatusDotClass(status);
 

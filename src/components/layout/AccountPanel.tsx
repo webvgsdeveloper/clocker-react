@@ -15,8 +15,7 @@ interface AccountPanelProps {
   compact?: boolean;
 }
 
-// Profile shortcut and log out. The modal is portaled to <body> because the
-// sidebar is transformed on mobile, which would trap `position: fixed`.
+// Portal modal to <body> so mobile sidebar transforms don't trap position: fixed.
 const AccountPanel = ({ compact }: AccountPanelProps) => {
   const { user, logout, updateUser } = useAuth();
   const { addNotification } = useNotification();

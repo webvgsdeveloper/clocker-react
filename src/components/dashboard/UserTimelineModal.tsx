@@ -193,12 +193,10 @@ const UserTimelineModal = ({
 
   return (
     <motion.div
-      // Usar variante centralizada
       variants={modalSidePanel}
       initial="initial"
       animate="animate"
       exit="exit"
-      // Drag Logic
       drag
       dragControls={dragControls}
       dragListener={false}

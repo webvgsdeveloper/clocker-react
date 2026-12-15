@@ -31,7 +31,6 @@ import MeetingControls from "./meeting/MeetingControls";
 import useActiveSpeaker from "./meeting/useActiveSpeaker";
 
 
-// Main Meeting Room Component
 const MeetingRoom = () => {
   const { user } = useAuth();
   const {
@@ -67,7 +66,6 @@ const MeetingRoom = () => {
   const [pinnedPeerId, setPinnedPeerId] = useState<string | null>(null);
   const [isLayoutMenuOpen, setIsLayoutMenuOpen] = useState(false);
 
-  // Call timer counter
   useEffect(() => {
     if (!isJoined) {
       setCallDuration(0);
@@ -84,7 +82,6 @@ const MeetingRoom = () => {
   const peersList = useMemo(() => Object.values(remotePeers), [remotePeers]);
   const totalParticipants = peersList.length + 1;
 
-  // Active-speaker detection across local + remote audio streams.
   const speakerEntries = useMemo(() => {
     const list = [];
     if (localStream && !isAudioMuted)
@@ -97,7 +94,7 @@ const MeetingRoom = () => {
   }, [localStream, isAudioMuted, peersList]);
   const speakingId = useActiveSpeaker(speakerEntries);
 
-  // Auto-focus on peer who is sharing screen (unless user manually pinned someone else)
+  // Auto-pin screen sharer unless user pinned someone manually.
   useEffect(() => {
     const sharingPeer = peersList.find((p) => p.is_sharing);
     if (sharingPeer) {
@@ -108,7 +105,6 @@ const MeetingRoom = () => {
     }
   }, [peersList, pinnedPeerId]);
 
-  // Determine active focus target
   const activeFocusPeerId = useMemo(() => {
     if (pinnedPeerId) return pinnedPeerId;
     const sharingPeer = peersList.find((p) => p.is_sharing);
@@ -155,7 +151,6 @@ const MeetingRoom = () => {
     return null;
   }
 
-  // Connecting screen
   if (isJoining && !isJoined) {
     return (
       <div className="fixed inset-0 z-9999 bg-vgsblack/95 backdrop-blur-md flex flex-col items-center justify-center text-vgswhite p-4">
@@ -170,7 +165,6 @@ const MeetingRoom = () => {
     );
   }
 
-  // Determine grid template classes based on participant count
   const getGridCols = () => {
     if (totalParticipants === 1) return "grid-cols-1 max-w-2xl";
     if (totalParticipants === 2) return "grid-cols-1 sm:grid-cols-2 max-w-4xl";
@@ -466,7 +460,6 @@ const MeetingRoom = () => {
                   </motion.div>
                 )}
 
-                {/* 2. SIDEBAR / FILMSTRIP LAYOUT */}
                 {layoutMode === "sidebar" && (
                   <motion.div
                     key="sidebar-layout-view"
@@ -476,7 +469,6 @@ const MeetingRoom = () => {
                     transition={{ duration: 0.25 }}
                     className="flex-1 flex flex-col md:flex-row overflow-hidden p-3 sm:p-4 gap-3"
                   >
-                    {/* Main Stage: Fluidly scaled from the pinned tile */}
                     <div className="flex-1 h-full min-h-[50vh] flex items-center justify-center overflow-hidden">
                       {isLocalFocused ? (
                         <LocalVideoTile
@@ -502,7 +494,6 @@ const MeetingRoom = () => {
                       ) : null}
                     </div>
 
-                    {/* Filmstrip Rail: Fluid thumbnails */}
                     <div className="w-full md:w-64 xl:w-72 flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto p-1 custom-scrollbar shrink-0 max-h-44 md:max-h-full">
                       {!isLocalFocused && (
                         <div className="w-48 md:w-full h-32 md:h-40 shrink-0">
@@ -543,7 +534,6 @@ const MeetingRoom = () => {
                   </motion.div>
                 )}
 
-                {/* 3. SPOTLIGHT LAYOUT */}
                 {layoutMode === "spotlight" && (
                   <motion.div
                     key="spotlight-layout-view"
@@ -553,7 +543,6 @@ const MeetingRoom = () => {
                     transition={{ duration: 0.25 }}
                     className="flex-1 relative p-3 sm:p-4 flex items-center justify-center overflow-hidden"
                   >
-                    {/* Main Spotlight Stage */}
                     <div className="w-full h-full flex items-center justify-center">
                       {isLocalFocused ? (
                         <LocalVideoTile
@@ -579,7 +568,6 @@ const MeetingRoom = () => {
                       ) : null}
                     </div>
 
-                    {/* Corner Picture-in-Picture for self/secondary view */}
                     {!isLocalFocused && (
                       <div className="absolute bottom-6 right-6 w-44 sm:w-56 h-28 sm:h-36 shadow-lg rounded-xl overflow-hidden border-2 border-vgswhite/20 z-10">
                         <LocalVideoTile

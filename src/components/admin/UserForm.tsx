@@ -210,7 +210,6 @@ interface UserFormProps {
   isOpen?: boolean;
 }
 
-// Main UserForm component
 const UserForm = ({ onSubmit, onClose, initialData, isOpen = true }: UserFormProps) => {
   const { token, can, activeGroup } = useAuth();
   const { addNotification } = useNotification();

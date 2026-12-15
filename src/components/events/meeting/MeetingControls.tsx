@@ -52,7 +52,6 @@ const MeetingControls = ({
   return (
     <footer className="h-20 bg-vgsblack/95 backdrop-blur-md border-t border-vgswhite/10 px-4 sm:px-6 flex items-center justify-center shrink-0">
       <div className="flex items-center gap-2.5 sm:gap-4">
-        {/* Microphone */}
         <button
           type="button"
           onClick={toggleAudio}
@@ -66,7 +65,6 @@ const MeetingControls = ({
           <FontAwesomeIcon icon={isAudioMuted ? faMicrophoneSlash : faMicrophone} />
         </button>
 
-        {/* Camera */}
         <button
           type="button"
           onClick={toggleVideo}
@@ -80,7 +78,6 @@ const MeetingControls = ({
           <FontAwesomeIcon icon={isVideoOff ? faVideoSlash : faVideo} />
         </button>
 
-        {/* Screen share */}
         {allowScreenShare && (
           <button
             type="button"
@@ -96,7 +93,6 @@ const MeetingControls = ({
           </button>
         )}
 
-        {/* Device selector */}
         <DeviceMenu
           availableDevices={availableDevices}
           selectedDevices={selectedDevices}
@@ -105,7 +101,6 @@ const MeetingControls = ({
           buttonClass={`${circleBtn} bg-vgswhite/10 hover:bg-vgswhite/20 text-vgswhite`}
         />
 
-        {/* Leave / end */}
         <div className="flex items-center gap-2 pl-2 sm:pl-4 border-l border-vgswhite/15">
           <button
             type="button"

@@ -15,8 +15,6 @@ interface StatusIconProps {
   className?: string;
 }
 
-// Round icon of a status. `onDark` renders it as a translucent white disc
-// for use on top of a solid dark button.
 const StatusIcon = ({
   status,
   size = "sm",

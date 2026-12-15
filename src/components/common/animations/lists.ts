@@ -1,7 +1,6 @@
 // src/components/common/animations/lists.ts
 import type { Variants } from "framer-motion";
 
-// Animaciones para tablas
 export const listItemVariants: Variants = {
   hidden: { opacity: 0, y: -20 },
   visible: {
@@ -56,7 +55,6 @@ export const messagePop: Variants = {
   },
 };
 
-// Notification dropdown row: slides in from the right as the list staggers.
 export const notificationItem: Variants = {
   hidden: { opacity: 0, x: 20 },
   visible: {

@@ -31,8 +31,6 @@ interface VideoTileProps {
   connectionState?: string | null;
 }
 
-// Shared presentation for a participant tile (local or remote). The parent
-// owns the stream and media flags; this only renders and binds the <video>.
 const VideoTile = memo(
   ({
     stream,
@@ -70,7 +68,7 @@ const VideoTile = memo(
       !!stream &&
       stream.getVideoTracks().some((t) => t.enabled);
 
-    // null => no indicator (local tile). Otherwise a small dot by quality.
+    // null => no indicator (local tile).
     const connDotClass =
       connectionState == null
         ? null

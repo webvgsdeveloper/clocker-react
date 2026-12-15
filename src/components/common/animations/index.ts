@@ -1,4 +1,4 @@
-// src/components/common/animations/index.js
+// src/components/common/animations/index.ts
 export * from './tokens';
 export * from './transitions';
 export * from './containers';

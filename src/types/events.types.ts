@@ -1,6 +1,5 @@
 import type { Id } from "./common.types";
 
-/** Tipo de evento corporativo (events/types). */
 export interface EventType {
   id: Id;
   name: string;
@@ -8,19 +7,14 @@ export interface EventType {
   icon?: string;
 }
 
-/** Ajustes de la reunión asociada a un evento. */
 export interface MeetingSettings {
   allow_screen_share: boolean;
   mute_on_entry: boolean;
 }
 
-/**
- * Invitado/participante tal como llega en el DTO: a veces un id suelto, a veces
- * un objeto con user_id/id.
- */
+// API returns invitees either as bare IDs or objects with user_id/id.
 export type EventInvitee = Id | { user_id?: Id; id?: Id };
 
-/** Evento/reunión corporativa. */
 export interface ClockerEvent {
   id: Id;
   title?: string;
@@ -34,7 +28,6 @@ export interface ClockerEvent {
   is_meeting?: boolean;
 }
 
-/** Peer remoto dentro de una sala de reunión WebRTC Mesh. */
 export interface RemotePeer {
   socketId: string;
   userId?: Id;
@@ -45,7 +38,6 @@ export interface RemotePeer {
   isScreenSharing?: boolean;
 }
 
-/** Estado agregado de una reunión en curso. */
 export interface MeetingState {
   code?: string;
   hostId?: Id;
@@ -53,11 +45,7 @@ export interface MeetingState {
   peers?: Record<string, RemotePeer>;
 }
 
-/**
- * Evento tal como lo entrega la API para la UI (claves snake_case, superset de
- * {@link ClockerEvent}). Lleva una firma de índice para los campos auxiliares
- * que el backend añade; los campos enumerados conservan su tipo preciso.
- */
+// API DTO (snake_case); index signature retains extra backend fields.
 export interface EventRecord {
   id: Id;
   title?: string;
@@ -90,15 +78,10 @@ export interface EventRecord {
   invitees?: EventInvitee[];
   participants?: EventInvitee[];
   meeting_settings?: MeetingSettings;
-  // DTO flexible de la API: cualquier otro campo auxiliar que el backend añada
-  // llega sin un contrato fijo durante la migración.
   [key: string]: unknown;
 }
 
-/**
- * Participante de una reunión tal como lo entrega el backend por socket
- * (claves snake_case). Es un contrato distinto de {@link RemotePeer}.
- */
+// Socket payload for a meeting participant (distinct from RemotePeer).
 export interface MeetingPeer {
   socket_id: string;
   name?: string;

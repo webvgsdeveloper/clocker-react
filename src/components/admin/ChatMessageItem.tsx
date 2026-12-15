@@ -5,18 +5,14 @@ import MediaMessage, { type MediaPreviewFile } from "../common/MediaMessage";
 import { popIn } from "../common/animations";
 import type { ChatMessageRow, Id } from "../../types";
 
-// URL detection regex capturing groups for splitting
 const URL_REGEX = /(https?:\/\/[^\s]+)/g;
 
-/**
- * Parses message text and wraps URLs in secure, breakable anchor tags.
- */
 const renderMessageContent = (text?: string, isMe?: boolean): ReactNode => {
   if (!text) return null;
   const parts = text.split(URL_REGEX);
 
   return parts.map((part, index) => {
-    // Non-global regex test to ensure stateless evaluation
+    // Non-global regex avoids stateful lastIndex across matches.
     if (/^https?:\/\/[^\s]+$/i.test(part)) {
       return (
         <a

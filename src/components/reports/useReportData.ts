@@ -13,7 +13,6 @@ interface ChartConfig {
   cols: string[];
 }
 
-/** Fila cruda de métricas tal como la entrega el backend (status/metrics). */
 export interface MetricRow {
   status: string;
   date?: string;
@@ -25,11 +24,7 @@ export interface MetricRow {
   worked_hours?: number;
 }
 
-/**
- * Fila del acumulador del gráfico: campos fijos conocidos más las claves
- * dinámicas `${status}_usage|_overrate|_count`. El índice abarca todos los
- * tipos de valor presentes, así que la aritmética coacciona con Number().
- */
+// Chart accumulator row with dynamic `${status}_usage|_overrate|_count` keys.
 interface ChartRow {
   index: string;
   fullName?: string;
@@ -68,7 +63,6 @@ interface ReportData {
 }
 
 interface UseReportDataParams {
-  // Respuesta cruda de la API (forma dinámica); se valida a nivel de campo.
   metrics?: { data?: MetricRow[] } | null;
   appliedUser?: string | number;
   appliedStatus?: string;
@@ -78,8 +72,6 @@ interface UseReportDataParams {
 const auxOf = (row: ChartRow): number =>
   num(row.break_usage) + num(row.lunch_usage) + num(row.brb_usage);
 
-// Transforms the raw metrics into chart-ready rows, chart configs, team totals
-// and per-row anomaly flags. Pure data layer so ReportsPanel stays presentational.
 export default function useReportData({
   metrics,
   appliedUser,
@@ -169,7 +161,7 @@ export default function useReportData({
     const overrateVisible = getAvailableStatuses("overrate");
     const hasWorked = initialData.some((d) => d["Worked Hours"] > 0);
 
-    // Anomaly thresholds relative to the dataset average (adapts to the period).
+    // Anomaly thresholds relative to dataset average.
     const n = initialData.length || 1;
     const avgOver =
       initialData.reduce((s, r) => s + (r["Total Overrate"] || 0), 0) / n;

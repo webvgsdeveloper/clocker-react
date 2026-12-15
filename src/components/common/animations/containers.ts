@@ -1,7 +1,6 @@
 // src/components/common/animations/containers.ts
 import type { Variants } from "framer-motion";
 
-// Animaciones para contenedores
 export const staggerContainer = (
   staggerChildren = 0.1,
   delayChildren = 0,
@@ -48,10 +47,7 @@ export const pageVariants: Variants = {
   },
 };
 
-// Named-variants map selected via initial/animate/exit="…". The original object
-// also carried a top-level `transition` key, but framer-motion ignores non-variant
-// keys in a variants map, so it never applied; dropped here to keep behaviour
-// identical while satisfying the Variants type.
+// Top-level transition removed because framer-motion ignores non-variant keys in Variants.
 export const modalSidePanel: Variants = {
   initial: { x: "100%", opacity: 0 },
   animate: { x: 0, opacity: 1 },
@@ -69,7 +65,6 @@ export const chatWindow: Variants = {
   exit: { opacity: 0, scale: 0.8, y: 50, transition: { duration: 0.2 } },
 };
 
-// Notification bell dropdown: opens from the top-right, staggers its items.
 export const notificationDropdown: Variants = {
   hidden: { opacity: 0, y: -20, scale: 0.95, transformOrigin: "top right" },
   visible: {

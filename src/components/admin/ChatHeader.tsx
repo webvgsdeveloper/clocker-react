@@ -26,8 +26,7 @@ interface ChatHeaderProps {
   onStartCall: (type: string) => void;
 }
 
-// Quiet chrome: the one accent on the chat screen is the send button, so every
-// header control is a neutral ghost icon (trash tinted red only as a cue).
+// Ghost controls keep visual focus on the send button; trash uses red as a destructive cue.
 const ChatHeader = ({
   contact,
   onBack,

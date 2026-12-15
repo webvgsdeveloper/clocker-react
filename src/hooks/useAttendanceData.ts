@@ -18,10 +18,7 @@ export interface AttendanceMetricsData {
   data?: MetricRow[];
 }
 
-/**
- * Fila diaria del acumulador: campos fijos más claves dinámicas
- * `${status}_usage|_overrate|_count`; la aritmética coacciona con num().
- */
+// Daily accumulator row with dynamic `${status}_usage|_overrate|_count` keys.
 interface DateRow {
   date: string;
   "Worked Hours": number;
@@ -41,12 +38,7 @@ const normalizeStatus = (raw: string): string => {
   return status === "meeting" || status === "team" ? "team_meeting" : status;
 };
 
-/**
- * Shapes the raw per-status rows into chart-ready data for My Attendance:
- * daily rows for the stacked usage bars and the payroll area, plus a per-status
- * overrate ranking. Hidden/filtered statuses are zeroed (not removed) so the
- * usage bars animate smoothly.
- */
+// Shapes raw per-status rows for charts and overrate ranking; filtered statuses stay zeroed for smooth transitions.
 export const useAttendanceData = (
   metrics: AttendanceMetricsData | null | undefined,
   appliedStatus: string | null,

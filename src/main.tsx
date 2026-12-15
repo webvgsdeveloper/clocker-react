@@ -1,4 +1,4 @@
-// src/main.jsx
+// src/main.tsx
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/poppins/400.css";

@@ -1,11 +1,7 @@
 // src/services/webrtc/media.ts
-// Shared WebRTC media helpers used by both CallContext (1-to-1) and
-// MeetingContext (group), so the acquisition/device logic lives in one place.
 
 import type { MediaDeviceList } from "../../types";
 
-// getUserMedia with a graceful fallback to basic constraints when the ideal
-// ones are rejected by the device/browser.
 export const getLocalMedia = async (
   constraints: MediaStreamConstraints,
   fallback: MediaStreamConstraints,
@@ -18,8 +14,7 @@ export const getLocalMedia = async (
   }
 };
 
-// List available input/output devices grouped by kind. Labels are only
-// populated once media permission has been granted.
+// Device labels remain empty until media permissions are granted.
 export const listMediaDevices = async (): Promise<MediaDeviceList> => {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
@@ -34,8 +29,6 @@ export const listMediaDevices = async (): Promise<MediaDeviceList> => {
   }
 };
 
-// Swap the first sender track of this kind on every peer connection, so a
-// device change or screen share reaches all remote peers.
 export const replaceTrackForPeers = (
   peerConnections: Record<string, RTCPeerConnection> | null | undefined,
   track: MediaStreamTrack,
@@ -48,7 +41,6 @@ export const replaceTrackForPeers = (
   });
 };
 
-// Acquire a single camera or microphone track for a chosen deviceId.
 export const getDeviceTrack = async (
   kind: "camera" | "microphone",
   deviceId: string,

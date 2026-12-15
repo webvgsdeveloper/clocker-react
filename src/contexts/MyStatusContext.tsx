@@ -33,8 +33,7 @@ export const useMyStatus = (): MyStatusContextValue => {
   return context;
 };
 
-// Holds the signed-in user's own status so every part of the dashboard
-// (the My Status tab and the sidebar) reads the same value.
+// Shared signed-in user status consumed by dashboard and sidebar.
 export const MyStatusProvider = ({ children }: { children: ReactNode }) => {
   const { user, token, socket, can, activeGroup } = useAuth();
   const { showLoading, hideLoading, addNotification } = useNotification();
@@ -67,10 +66,9 @@ export const MyStatusProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       cancelled = true;
     };
-    // activeGroup?.id: el estado es por grupo; recargar al cambiar de grupo.
+    // Status is scoped per workgroup; reload on group switch.
   }, [token, canUpdate, activeGroup?.id]);
 
-  // Resolves to true when the server accepted the change.
   const changeStatus = useCallback(
     async (newStatus: string): Promise<boolean> => {
       showLoading(LOADER_ID, "Status Sync", "Updating your status live...");

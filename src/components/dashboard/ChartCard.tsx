@@ -10,7 +10,6 @@ interface ChartCardProps {
   children?: ReactNode;
 }
 
-// A chart card: title + optional legend on one line, muted subtitle below.
 const ChartCard = ({
   title,
   subtitle,

@@ -26,10 +26,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import type { Id } from "../../types";
 import Button from "../common/Button";
-import NotificationCard, {
-  isImportant,
-  type NotificationItem,
-} from "./NotificationCard";
+import NotificationCard, { type NotificationItem } from "./NotificationCard";
+import { isImportant } from "./notificationUtils";
 import { useNotification } from "../../contexts/NotificationContext";
 import { useEvents } from "../../contexts/EventsContext";
 
@@ -51,7 +49,6 @@ const startOfDay = (value: string | number | Date): number => {
   return d.getTime();
 };
 
-// Which temporal bucket a date belongs to, newest first.
 const bucketOf = (date: string | number | Date): string => {
   const today = startOfDay(Date.now());
   const day = 86400000;
@@ -154,7 +151,7 @@ const NotificationCenter = ({
   const paged = filtered.slice(0, visibleCount);
   const hasMore = filtered.length > paged.length;
 
-  // Group the page into temporal buckets, preserving newest-first order.
+  // Group page into temporal buckets, preserving newest-first order.
   const groups = useMemo(() => {
     const map = new Map<string, NotificationItem[]>();
     paged.forEach((n) => {
@@ -168,13 +165,11 @@ const NotificationCenter = ({
     }));
   }, [paged]);
 
-  // Reset paging whenever the result set changes.
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [filter, query]);
 
-  // Close on Escape, focus the panel on open, restore focus on close.
   useEffect(() => {
     if (!isOpen) return undefined;
     const previouslyFocused = document.activeElement;
@@ -198,8 +193,7 @@ const NotificationCenter = ({
 
   const handleSelect = (n: NotificationItem) => {
     if (!n.read && n.type !== "attendance") markAsRead(n.id);
-    // Navigation hook: notifications carry no target yet; wire onNavigate here
-    // once the API provides a destination.
+    // Wire onNavigate here once the API supplies a target route.
   };
 
   const handleDelete = (id: Id) => {
@@ -338,14 +332,12 @@ const NotificationCenter = ({
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-100"
         >
-          {/* Overlay */}
           <div
             onClick={onClose}
             aria-hidden="true"
             className="absolute inset-0 bg-vgsblack/40"
           />
 
-          {/* Panel */}
           <motion.aside
             {...panelMotion}
             role="dialog"
@@ -353,7 +345,6 @@ const NotificationCenter = ({
             aria-label="Notifications"
             className="absolute inset-y-0 right-0 flex w-full flex-col bg-vgswhite shadow-2xl sm:max-w-md sm:rounded-l-2xl"
           >
-            {/* Header */}
             <header className="shrink-0 border-b border-vgsgray/15 px-4 pt-4 pb-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -422,7 +413,6 @@ const NotificationCenter = ({
                 </div>
               )}
 
-              {/* Search */}
               <div className="relative mt-3">
                 <FontAwesomeIcon
                   icon={faMagnifyingGlass}
@@ -440,7 +430,6 @@ const NotificationCenter = ({
                 />
               </div>
 
-              {/* Filters */}
               <div
                 role="tablist"
                 aria-label="Filter notifications"
@@ -477,7 +466,6 @@ const NotificationCenter = ({
               </div>
             </header>
 
-            {/* List */}
             <div
               ref={listRef}
               onScroll={handleScroll}

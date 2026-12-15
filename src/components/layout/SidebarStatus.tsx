@@ -9,7 +9,6 @@ interface SidebarStatusProps {
   onClick: () => void;
 }
 
-// Current status and its timer, visible from every section.
 const SidebarStatus = ({ compact, onClick }: SidebarStatusProps) => {
   const { status, lastUpdate, isLoaded } = useMyStatus();
   const elapsed = useElapsedTime(lastUpdate);

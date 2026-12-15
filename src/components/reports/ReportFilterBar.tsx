@@ -28,9 +28,6 @@ interface ReportFilterBarProps {
   isLoading?: boolean;
 }
 
-// Filters + quick date presets. Mirrors the shared admin FilterBar shell so it
-// lines up with Real-Time / Users List. The parent owns the draft state and the
-// apply/clear actions; this component is presentational.
 const ReportFilterBar = ({
   dates,
   setDates,

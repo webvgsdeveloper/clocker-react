@@ -1,6 +1,6 @@
 // src/components/common/List.tsx
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircle } from "@fortawesome/free-solid-svg-icons"; // Icono por defecto
+import { faCircle } from "@fortawesome/free-solid-svg-icons";
 import type { IconProp } from "@fortawesome/fontawesome-svg-core";
 import type { ReactNode } from "react";
 
@@ -60,9 +60,7 @@ const List = ({
         </h4>
       )}
 
-      {/* Lista */}
       <ul className={`text-sm space-y-1 ${colors.list} ${listClassName}`}>
-        {/* Renderizado por Array (si existe) */}
         {items.length > 0
           ? items.map((item, index) => (
               <li
