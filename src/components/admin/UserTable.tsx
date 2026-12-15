@@ -109,7 +109,7 @@ const UserTable = memo(
   ({ users, onDelete, onEdit, sorting, onSort }: UserTableProps) => {
     const { can } = useAuth();
     const canEdit = can("Edit Users");
-    const canDelete = can("Delete users");
+    const canDelete = can("Delete Users");
     const [confirmConfig, setConfirmConfig] = useState<ConfirmConfig>({
       isOpen: false,
       user: null,
