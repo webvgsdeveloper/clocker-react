@@ -871,7 +871,9 @@ const EventFormModal = ({
     }
 
     if (formData.target_type === "workgroup") {
-      payload.target_workgroup_id = currentGroupId;
+      // Editing keeps the event's own group, not the editor's active one.
+      payload.target_workgroup_id =
+        (isEditing && initialData.target_workgroup_id) || currentGroupId;
     } else if (formData.target_type === "users") {
       payload.invitee_ids = formData.invitee_ids;
     }
