@@ -1,6 +1,5 @@
 // src/components/reports/ReportFilterBar.tsx
 import {
-  faFileExcel,
   faUser,
   faFilter,
   faBroom,
@@ -26,13 +25,12 @@ interface ReportFilterBarProps {
   onPreset: (key: string) => void;
   onApply: () => void;
   onClear: () => void;
-  onExport: () => void;
   isLoading?: boolean;
 }
 
 // Filters + quick date presets. Mirrors the shared admin FilterBar shell so it
 // lines up with Real-Time / Users List. The parent owns the draft state and the
-// apply/export/clear actions; this component is presentational.
+// apply/clear actions; this component is presentational.
 const ReportFilterBar = ({
   dates,
   setDates,
@@ -45,7 +43,6 @@ const ReportFilterBar = ({
   onPreset,
   onApply,
   onClear,
-  onExport,
   isLoading,
 }: ReportFilterBarProps) => (
   <section
@@ -109,15 +106,6 @@ const ReportFilterBar = ({
         animation="shrink"
       >
         Filter
-      </Button>
-      <Button
-        variant="green"
-        icon={faFileExcel}
-        onClick={onExport}
-        title="Export to Excel"
-        animation="shrink"
-      >
-        Export
       </Button>
       <Button
         variant="transparent"

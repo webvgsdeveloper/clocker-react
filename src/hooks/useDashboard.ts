@@ -127,10 +127,14 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
   const {
     data: dashboardData,
     isFetching,
+    isLoading,
     dataUpdatedAt,
   } = useQuery<DashboardData>({
     queryKey: dashboardQueryKey,
     enabled: !!token && isListTab,
+    // Keeps the list mounted while a new sort, filter or page loads.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === activeTab ? previous : undefined,
     queryFn: async () => {
       const params = {
         nombre: debouncedFilters.nombre,
@@ -328,7 +332,7 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
     user,
     token,
     users,
-    loading,
+    loading: isLoading,
     showUserForm,
     setShowUserForm,
     editingUser,

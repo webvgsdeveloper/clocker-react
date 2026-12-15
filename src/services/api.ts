@@ -146,6 +146,21 @@ interface HistoryParams {
   limit?: number;
 }
 
+interface DeleteHistoryFilters {
+  workgroup_id: number;
+  user_id?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+type DeleteNotificationsFilters =
+  | { start_date: string; end_date: string }
+  | { all: true };
+
+interface DeleteResponse extends ApiEnvelope {
+  deleted: number;
+}
+
 interface MyHistoryParams {
   status?: string;
   start_date?: string;
@@ -215,12 +230,11 @@ class ApiService {
     token: Token,
     schema?: z.ZodType,
   ): Promise<T> {
-    const headers: Record<string, string> = {
-      ...((init.headers as Record<string, string>) || {}),
-    };
+    const headers: Record<string, string> = {};
     if (token) headers["Authorization"] = `Bearer ${token}`;
     const workgroupId = this.getActiveGroupId();
     if (workgroupId) headers["x-workgroup-id"] = workgroupId;
+    Object.assign(headers, init.headers);
 
     let response: Response;
     try {
@@ -311,10 +325,16 @@ class ApiService {
   async delete<T = DefaultResponse>(
     endpoint: string,
     token: Token = null,
+    body?: unknown,
+    headers: Record<string, string> = {},
   ): Promise<T> {
     return this.request<T>(
       endpoint,
-      { method: "DELETE", headers: { "Content-Type": "application/json" } },
+      {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      },
       token,
     );
   }
@@ -356,6 +376,10 @@ class ApiService {
       token,
       historySchema,
     );
+  }
+
+  async deleteHistory(token: Token, filters: DeleteHistoryFilters) {
+    return this.delete<DeleteResponse>("status/history", token, filters);
   }
 
   // The backend rejects null and empty filters, so they are left out.
@@ -488,6 +512,19 @@ class ApiService {
 
   async sendGlobalNotification(token: Token, data: unknown) {
     return this.post("notifications/global", data, token);
+  }
+
+  async deleteGlobalNotifications(
+    token: Token,
+    filters: DeleteNotificationsFilters,
+    workgroupId?: Id,
+  ) {
+    return this.delete<DeleteResponse>(
+      "notifications/global",
+      token,
+      filters,
+      workgroupId ? { "x-workgroup-id": String(workgroupId) } : {},
+    );
   }
 
   async getMetrics(token: Token, filters: StatsFilters = {}) {
