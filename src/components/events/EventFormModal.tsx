@@ -42,11 +42,9 @@ import type {
   EventInvitee,
 } from "../../types";
 
-// Un invitado llega como id suelto o como objeto; extrae siempre su id.
 const inviteeToId = (i: EventInvitee): Id =>
   typeof i === "object" ? (i.user_id ?? i.id ?? "") : i;
 
-// Same-day time helpers: "HH:mm" (24h) is stored, 12h is shown.
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const minutesOf = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -57,7 +55,7 @@ const to12h = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
   return `${h % 12 || 12}:${pad2(m)} ${h < 12 ? "AM" : "PM"}`;
 };
-const LAST_SLOT = 23 * 60 + 45; // 23:45, last 15-min slot of the day
+const LAST_SLOT = 23 * 60 + 45;
 
 interface EventFormData {
   title: string;
@@ -74,9 +72,6 @@ interface EventFormData {
   meeting_code: string;
 }
 
-/**
- * Sub-componente: Campos principales del evento
- */
 interface EventFormFieldsProps {
   formData: EventFormData;
   onFieldChange: (field: keyof EventFormData, value: string) => void;
@@ -97,7 +92,6 @@ const EventFormFields = memo(
   }: EventFormFieldsProps) => {
     return (
       <fieldset className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Title */}
         <div className="md:col-span-2">
           <Input
             required
@@ -109,8 +103,6 @@ const EventFormFields = memo(
             placeholder="e.g. Team training"
           />
         </div>
-
-        {/* Event Type */}
         <div className="md:col-span-2">
           <Input
             required
@@ -132,8 +124,6 @@ const EventFormFields = memo(
             )}
           </Input>
         </div>
-
-        {/* Start date and time */}
         <Input
           required
           type="datetime-local"
@@ -142,8 +132,6 @@ const EventFormFields = memo(
           value={formData.start_time}
           onChange={(e) => onFieldChange("start_time", e.target.value)}
         />
-
-        {/* End time — same day, and only slots after the start are offered */}
         <div>
           <Input
             required
@@ -168,8 +156,6 @@ const EventFormFields = memo(
             {durationLabel ? `Duration ${durationLabel}` : "Ends the same day"}
           </p>
         </div>
-
-        {/* Description */}
         <div className="md:col-span-2">
           <label
             htmlFor="event-description"
@@ -194,9 +180,6 @@ const EventFormFields = memo(
 
 EventFormFields.displayName = "EventFormFields";
 
-/**
- * Sub-componente: Selector de Audiencia y Destinatarios
- */
 interface EventAudienceSelectorProps {
   targetType: string;
   onTargetTypeChange: (targetType: string) => void;
@@ -239,8 +222,6 @@ const EventAudienceSelector = memo(
             Audience and participants
           </Badge>
         </header>
-
-        {/* Audience Pill Selector */}
         <div className="grid grid-cols-3 gap-2 mb-4">
           {[
             { id: "all", label: "All", icon: faGlobe },
@@ -287,7 +268,6 @@ const EventAudienceSelector = memo(
           </div>
         )}
 
-        {/* Specific Users Picker */}
         {targetType === "users" && (
           <div className="border border-vgsgray/20 rounded-xl p-3.5 bg-vgsgray/5 space-y-3">
             <div className="flex items-center justify-between">
@@ -373,9 +353,6 @@ const EventAudienceSelector = memo(
 
 EventAudienceSelector.displayName = "EventAudienceSelector";
 
-/**
- * Sub-componente: Configuración de Reunión Virtual / Videollamada
- */
 interface EventMeetingConfigProps {
   hasMeeting: boolean;
   onHasMeetingChange: (value: boolean) => void;
@@ -449,8 +426,6 @@ const EventMeetingConfig = memo(
                 </Button>
               </div>
             )}
-
-            {/* Room Type */}
             <div>
               <label className="block text-xs font-medium text-vgsblack mb-2">
                 Room type
@@ -599,7 +574,6 @@ const EventFormModal = ({
     meeting_code: "",
   });
 
-  // End is a same-day time, so pair it with the start date to show the length.
   const durationLabel = useMemo(() => {
     if (!formData.start_time || !formData.end_time) return "";
     const datePart = formData.start_time.slice(0, 10);
@@ -611,8 +585,6 @@ const EventFormModal = ({
     return minutes > 0 ? formatDuration(minutes) : "";
   }, [formData.start_time, formData.end_time]);
 
-  // End slots offered: every 15 min after the start, within the same day.
-  // A legacy/off-grid end (editing) is kept so the select never shows blank.
   const endTimeOptions = useMemo(() => {
     const startPart = formData.start_time.slice(11, 16);
     if (!startPart) return [];
@@ -632,7 +604,6 @@ const EventFormModal = ({
         if (field === "start_time") {
           const next = { ...prev, start_time: value };
         const startPart = value.slice(11, 16);
-        // Keep the end after the new start (default +1h), same day.
         if (
           startPart &&
           (!prev.end_time || minutesOf(prev.end_time) <= minutesOf(startPart))
@@ -871,7 +842,6 @@ const EventFormModal = ({
     }
 
     if (formData.target_type === "workgroup") {
-      // Editing keeps the event's own group, not the editor's active one.
       payload.target_workgroup_id =
         (isEditing && initialData.target_workgroup_id) || currentGroupId;
     } else if (formData.target_type === "users") {

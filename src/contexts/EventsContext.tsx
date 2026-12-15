@@ -79,7 +79,10 @@ export function canCreateEvents(
   return (
     group.role === "administrator" ||
     (Array.isArray(group.permissions) &&
-      group.permissions.includes("create_events"))
+      group.permissions.some(
+        // "create_events": old name, kept for sessions opened before the rename.
+        (p) => p === "Create Events" || p === "create_events",
+      ))
   );
 }
 
