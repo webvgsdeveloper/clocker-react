@@ -97,6 +97,11 @@ export const useCall = (): CallContextValue => {
 
 const SESSION_STORAGE_KEY = "clocker_active_call";
 
+const RINGTONES: Record<string, string | undefined> = {
+  receiving: "/sounds/incoming call.mp3",
+  calling: "/sounds/outcalling call.mp3",
+};
+
 const resolveUserId = (id: Id | null | undefined): Id | null => {
   if (id === null || id === undefined) return null;
   const num = Number(id);
@@ -149,9 +154,6 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
     },
   );
 
-  const incomingAudio = useRef(new Audio("/sounds/incoming call.mp3"));
-  const outgoingAudio = useRef(new Audio("/sounds/outcalling call.mp3"));
-
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
@@ -173,43 +175,22 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
     callerInfoRef.current = callerInfo;
   }, [callerInfo]);
 
+  // The ringtone exists only while ringing. Pausing is not enough: the browser
+  // keeps a paused player as the media session, and connecting or switching a
+  // headset can send a system "play" that resumes it, looping, after the call.
   useEffect(() => {
-    const audioIn = incomingAudio.current;
-    const audioOut = outgoingAudio.current;
-    audioIn.loop = true;
-    audioOut.loop = true;
+    const src = RINGTONES[callStatus];
+    if (!src) return;
+
+    const audio = new Audio(src);
+    audio.loop = true;
+    audio.play().catch(() => {});
 
     return () => {
-      audioIn.pause();
-      audioOut.pause();
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
     };
-  }, []);
-
-  useEffect(() => {
-    const stopAllSounds = () => {
-      incomingAudio.current.pause();
-      incomingAudio.current.currentTime = 0;
-      outgoingAudio.current.pause();
-      outgoingAudio.current.currentTime = 0;
-    };
-
-    switch (callStatus) {
-      case "receiving":
-        stopAllSounds();
-        incomingAudio.current.play().catch(() => {});
-        break;
-
-      case "calling":
-        stopAllSounds();
-        outgoingAudio.current.play().catch(() => {});
-        break;
-
-      case "active":
-      case "idle":
-      default:
-        stopAllSounds();
-        break;
-    }
   }, [callStatus]);
 
   const saveActiveCallSession = useCallback(
