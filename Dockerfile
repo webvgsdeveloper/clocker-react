@@ -7,7 +7,12 @@ WORKDIR /app
 ENV NODE_OPTIONS="--max-old-space-size=2048"
 
 COPY package*.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit
+# Reintenta ante cortes de red (ECONNRESET); la caché conserva lo ya descargado.
+RUN --mount=type=cache,target=/root/.npm \
+    for i in 1 2 3 4 5; do \
+      npm ci --no-audit --prefer-offline --maxsockets=5 --fetch-retries=5 && exit 0; \
+      echo "npm ci: intento $i fallido"; sleep 10; \
+    done; exit 1
 
 # Build Arguments
 ARG VITE_API_URL=https://api.ventureglobalsolution.com/api
