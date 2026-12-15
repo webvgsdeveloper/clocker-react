@@ -1,12 +1,10 @@
 // src/components/admin/ReportsPanel.tsx
 import { useState, useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { faFileExcel, faDownload, faBorderNone } from "@fortawesome/free-solid-svg-icons";
+import { faBorderNone } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { saveAs } from "file-saver";
 import { motion, AnimatePresence } from "framer-motion";
 import api from "../../services/api";
-import ConfirmationBox from "../common/ConfirmationBox";
 import Card from "../common/Card";
 import { fadeInUp, staggerContainer } from "../common/animations";
 
@@ -50,9 +48,6 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
     user: "",
     status: "",
   });
-
-  const [isExporting, setIsExporting] = useState(false);
-  const [showConfirmExport, setShowConfirmExport] = useState(false);
 
   const { data: usersData } = useQuery({
     queryKey: ["workgroup-users"],
@@ -155,7 +150,6 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
           onPreset={handlePreset}
           onApply={handleSync}
           onClear={handleClearFilters}
-          onExport={() => setShowConfirmExport(true)}
           isLoading={isLoading}
         />
       </motion.div>
@@ -212,35 +206,6 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
           </motion.div>
         ) : null}
       </AnimatePresence>
-
-      <ConfirmationBox
-        isOpen={showConfirmExport}
-        onClose={() => setShowConfirmExport(false)}
-        onConfirm={async () => {
-          setIsExporting(true);
-          try {
-            const blob = await api.exportExcel(token, {
-              startDate: appliedFilters.dates[0],
-              endDate: appliedFilters.dates[1],
-              userId: appliedFilters.user,
-              status: appliedFilters.status,
-            });
-            saveAs(blob, `Team_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
-            setShowConfirmExport(false);
-          } catch (e) {
-            console.error(e);
-          } finally {
-            setIsExporting(false);
-          }
-        }}
-        loading={isExporting}
-        icon={faFileExcel}
-        title="Export detailed report"
-        description="This will generate an Excel file with detailed logs for the active filters."
-        confirmText="Download"
-        variant="online"
-        confirmIcon={faDownload}
-      />
     </motion.div>
   );
 };

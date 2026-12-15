@@ -13,6 +13,7 @@ import {
   faCircleNotch,
   faBusinessTime,
   faCalendarDays,
+  faScrewdriverWrench,
 } from "@fortawesome/free-solid-svg-icons";
 import { useDashboard, type DashboardTab } from "../../hooks/useDashboard";
 import type { AdminStatusUser } from "../../types";
@@ -34,6 +35,7 @@ const HistoryPanel = lazy(() => import("./HistoryPanel"));
 const ChatPanel = lazy(() => import("./ChatPanel"));
 const NotificationsPanel = lazy(() => import("./NotificationsPanel"));
 const ReportsPanel = lazy(() => import("./ReportsPanel"));
+const ToolsPanel = lazy(() => import("./ToolsPanel"));
 const EventsPanel = lazy(() => import("../events/EventsPanel"));
 const FilterBar = lazy(() => import("./FilterBar"));
 
@@ -106,6 +108,13 @@ const ALL_TABS: DashboardTab[] = [
     label: "Stats & Payroll",
     icon: faChartLine,
     perm: "View Stats",
+    group: "reports",
+  },
+  {
+    id: "tools",
+    label: "Tools",
+    icon: faScrewdriverWrench,
+    perm: ["View Stats", "Manage History", "Delete Notifications"],
     group: "reports",
   },
 ];
@@ -224,7 +233,7 @@ const AdminDashboard = () => {
               {activeTab === "my_status" && <StatusManager />}
 
               {activeTab === "status" &&
-                (loading && users.length === 0 ? (
+                (loading ? (
                   <div className="text-center py-12 text-vgsgray">
                     Synchronizing...
                   </div>
@@ -256,7 +265,7 @@ const AdminDashboard = () => {
                       New User
                     </Button>
                   </header>
-                  {loading && users.length === 0 ? (
+                  {loading ? (
                     <div className="text-center py-12 text-vgsgray">
                       Loading directory...
                     </div>
@@ -284,6 +293,7 @@ const AdminDashboard = () => {
               )}
               {activeTab === "events" && <EventsPanel />}
               {activeTab === "reports" && <ReportsPanel token={token} />}
+              {activeTab === "tools" && <ToolsPanel token={token} />}
             </section>
             {needsPagination && (
               <footer className="mt-6">

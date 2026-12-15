@@ -31,6 +31,7 @@ export interface AuthContextValue {
   updateUser: (newData: Partial<User>) => void;
   switchGroup: (groupId: Id) => void;
   can: (permissionName: string) => boolean;
+  groupWith: (permissionName: string) => Workgroup | undefined;
   isAdmin: boolean;
 }
 
@@ -42,6 +43,9 @@ export const useAuth = (): AuthContextValue => {
   }
   return context;
 };
+
+// Global notifications belong to no group, so any group can grant this one.
+const CROSS_GROUP_PERMISSION = "delete notifications";
 
 const isTokenExpired = (token: string | null): boolean => {
   if (!token) return true;
@@ -273,23 +277,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  const can = useCallback(
-    (permissionName: string): boolean => {
-      if (!user) return false;
-      if (user.rol === "administrator") return true;
-
-      if (activeGroup) {
-        if (activeGroup.role === "administrator") return true;
-        if (activeGroup.permissions && Array.isArray(activeGroup.permissions)) {
-          const search = String(permissionName).trim().toLowerCase();
-          return activeGroup.permissions.some(
-            (p) => String(p).trim().toLowerCase() === search,
-          );
-        }
-      }
-      return false;
+  const groupWith = useCallback(
+    (permissionName: string): Workgroup | undefined => {
+      const search = String(permissionName).trim().toLowerCase();
+      const candidates =
+        search === CROSS_GROUP_PERMISSION
+          ? [activeGroup, ...(user?.workgroups ?? [])]
+          : [activeGroup];
+      return candidates.find(
+        (group): group is Workgroup =>
+          group?.role === "administrator" ||
+          (Array.isArray(group?.permissions) &&
+            group.permissions.some(
+              (p) => String(p).trim().toLowerCase() === search,
+            )),
+      );
     },
     [user, activeGroup],
+  );
+
+  const can = useCallback(
+    (permissionName: string): boolean =>
+      !!user &&
+      (user.rol === "administrator" || !!groupWith(permissionName)),
+    [user, groupWith],
   );
 
   const isAdmin = useMemo(
@@ -310,6 +321,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       updateUser,
       switchGroup,
       can,
+      groupWith,
       isAdmin,
     }),
     [
@@ -323,6 +335,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       updateUser,
       switchGroup,
       can,
+      groupWith,
       isAdmin,
     ],
   );

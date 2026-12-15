@@ -17,6 +17,9 @@ interface DateRangePickerProps {
   endDate?: Date | null;
   onChange: (range: [Date | undefined, Date | undefined]) => void;
   animate?: boolean;
+  placeholder?: string;
+  align?: "left" | "right";
+  allowWeekends?: boolean;
 }
 
 const DateRangePicker = ({
@@ -26,6 +29,9 @@ const DateRangePicker = ({
   endDate,
   onChange,
   animate = true,
+  placeholder,
+  align = "left",
+  allowWeekends = false,
 }: DateRangePickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -93,6 +99,7 @@ const DateRangePicker = ({
         icon={icon}
         animate={animate}
         value={getInputValue()}
+        placeholder={placeholder}
         readOnly
         onFocus={() => setIsOpen(true)}
         isFocused={isOpen}
@@ -106,7 +113,9 @@ const DateRangePicker = ({
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 5, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className="absolute z-100 bg-vgswhite shadow-md border border-vgsgray rounded-md origin-top-left left-0"
+            className={`absolute z-100 bg-vgswhite shadow-md border border-vgsgray rounded-md ${
+              align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
+            }`}
           >
             <DayPicker
               animate
@@ -116,7 +125,7 @@ const DateRangePicker = ({
               onSelect={handleSelect}
               locale={enUS}
               numberOfMonths={1}
-              disabled={{ dayOfWeek: [0, 6] }}
+              disabled={allowWeekends ? undefined : { dayOfWeek: [0, 6] }}
               className="m-0! w-full"
               classNames={{
                 month: "space-y-4 w-full",
@@ -133,7 +142,7 @@ const DateRangePicker = ({
                 weekday:
                   "text-vgsred w-9 font-bold text-xs uppercase tracking-wider text-center border-b-1 border-dashed border-vgsgray/50 pb-1",
                 weeks: "w-full",
-                week: "flex w-full mt-2 mx-5",
+                week: "flex mt-2 mx-2 sm:mx-5",
                 day: "h-5 w-9 flex items-center justify-center p-0 rounded-xs transition-all",
                 selected:
                   "bg-vgsdarkblue text-vgswhite hover:bg-vgsdarkblue hover:text-vgswhite focus:bg-vgsdarkblue focus:text-vgswhite",
