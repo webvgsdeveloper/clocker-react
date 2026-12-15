@@ -19,7 +19,6 @@ const LoadingFallback = ({
 }: LoadingFallbackProps) => {
   const { showLoading, hideLoading } = useNotification() ?? {};
 
-  // Generamos un ID único y estable para esta instancia de carga
   const loaderId = useId();
 
   useEffect(() => {

@@ -30,7 +30,6 @@ const GROUP_LABELS: Record<string, string> = {
   reports: "Reports",
 };
 
-// Groups tabs by their `group`, keeping the order they were declared in.
 const groupTabs = (tabs: SidebarTab[]): SidebarGroup[] =>
   tabs.reduce<SidebarGroup[]>((groups, tab) => {
     const group = groups.find(({ id }) => id === tab.group);
@@ -65,7 +64,7 @@ const Sidebar = ({
   mobileOpen,
   onMobileClose,
 }: SidebarProps) => {
-  // The icon rail only exists on desktop; the mobile drawer is always full.
+  // Icon rail only exists on desktop; mobile drawer is always expanded.
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const compact = collapsed && isDesktop;
   const groups = useMemo(() => groupTabs(tabs), [tabs]);

@@ -9,7 +9,6 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   hoverClassName?: string;
 }
 
-// Square, icon-only button. `label` is both the tooltip and the accessible name.
 const IconButton = ({
   icon,
   label,

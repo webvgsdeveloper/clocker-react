@@ -14,10 +14,7 @@ interface SidebarNavItemProps {
   onClick: () => void;
 }
 
-// One navigation row. In compact mode only the icon shows and the label
-// stays available to screen readers and as a tooltip. The active background is
-// a shared-layout pill; its layoutId is scoped per section (groupId) so it
-// slides between tabs of the same section but never jumps across sections.
+// Active pill layoutId is scoped per groupId so it slides within a section without jumping across sections.
 const SidebarNavItem = ({
   icon,
   label,

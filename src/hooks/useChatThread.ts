@@ -7,12 +7,10 @@ import { useNotification } from "../contexts/NotificationContext";
 import type { ChatListFilters } from "../services/api";
 import type { ChatContactRow, ChatMessageRow, Id, User } from "../types";
 
-/** Mensaje entrante por socket (DTO de fila + remitente para la notificación). */
 interface IncomingChatMessage extends ChatMessageRow {
   sender_name?: string;
 }
 
-// Builds the notification body for a message that arrives from another chat.
 const previewText = (msg: IncomingChatMessage): string => {
   if (msg.file_url) {
     if (msg.file_type?.startsWith("video/")) return "Video";
@@ -22,11 +20,7 @@ const previewText = (msg: IncomingChatMessage): string => {
   return msg.message || "";
 };
 
-/**
- * Owns the chat thread: contact list, selected conversation, messages, the
- * realtime socket subscription, and the send/mute/delete actions. The UI stays
- * presentational and the socket echo is what appends your own sent messages.
- */
+/** Manages chat thread state and actions; own sent messages are appended via socket echo. */
 export const useChatThread = (
   token: string | null,
   currentUser: User | null | undefined,

@@ -27,7 +27,6 @@ interface WorkgroupSwitcherProps {
   compact?: boolean;
 }
 
-// Workgroup selector. In compact mode it shrinks to an icon button.
 const WorkgroupSwitcher = ({ compact }: WorkgroupSwitcherProps) => {
   const { user, activeGroup, switchGroup } = useAuth();
   const [isOpen, setIsOpen] = useState(false);

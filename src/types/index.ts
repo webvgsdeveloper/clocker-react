@@ -1,4 +1,3 @@
-// Punto de entrada único de los tipos de dominio (fuente de verdad).
 export * from "./common.types";
 export * from "./api.types";
 export * from "./auth.types";

@@ -23,7 +23,6 @@ interface PendingAttendanceBannerProps {
   onQuickAttendance: (eventId: Id | undefined, attended: boolean) => void;
 }
 
-// Amber reminder shown when the user has completed events awaiting confirmation.
 const PendingAttendanceBanner = ({
   pendingAttendances,
   actionLoadingId,

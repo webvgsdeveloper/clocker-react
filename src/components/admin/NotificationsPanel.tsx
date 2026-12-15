@@ -323,7 +323,6 @@ const NotificationsPanel = ({ token }: NotificationsPanelProps) => {
         </motion.aside>
       </motion.main>
 
-      {/* Confirmation */}
       <ConfirmationBox
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}

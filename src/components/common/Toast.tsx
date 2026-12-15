@@ -88,7 +88,7 @@ interface ToastProps {
   title?: string;
   message?: string;
   type?: string;
-  // Optional: a preview toast (isPreview) renders without a close handler.
+  // Preview toasts omit onClose.
   onClose?: (id?: Id) => void;
   streaming?: boolean;
   isPreview?: boolean;
@@ -129,8 +129,7 @@ const Toast = ({
     setTimeout(() => onClose?.(id), 300);
   }, [isPreview, onClose, id]);
 
-  // Auto-dismiss after 10s, but pause the countdown while hovered/focused so
-  // the user can finish reading. Track the remaining time across pauses.
+  // Auto-dismiss after 10s, pausing countdown on hover/focus.
   const remainingRef = useRef(10000);
   useEffect(() => {
     if (isPreview || type === "loading" || paused) return;

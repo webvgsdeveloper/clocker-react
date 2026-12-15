@@ -25,8 +25,6 @@ interface ReportChartsProps {
   chartMinWidth?: number;
 }
 
-// Usage, overrate and worked-hours charts. Presentational: the parent owns the
-// data and the legend toggle state.
 const ReportCharts = ({
   chartData,
   usageConfig,

@@ -19,7 +19,6 @@ import {
 import { parseOrNull, incomingCallSchema } from "../schemas";
 import type { Id, MediaDeviceList, MeetingPeer } from "../types";
 
-/** Datos del interlocutor de una llamada 1-a-1, para la UI de llamada. */
 interface IncomingCaller {
   id?: Id | null;
   name?: string;
@@ -28,7 +27,7 @@ interface IncomingCaller {
   type?: string;
 }
 
-/** Llamada reanudable persistida en sessionStorage (clocker_active_call). */
+// Resumable call state persisted in sessionStorage across reloads.
 interface ResumableCallState {
   targetUserId?: Id | null;
   targetName?: string;
@@ -38,7 +37,7 @@ interface ResumableCallState {
   timestamp?: number;
 }
 
-/** Payload del socket incoming_call (el backend usa claves variables). */
+// Backend incoming_call socket payloads use varying key names.
 interface IncomingCallPayload {
   from?: Id;
   callerId?: Id;
@@ -148,7 +147,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
       }
     } catch (_err) {
-      // Storage read or JSON parsing failed
+      // Ignore storage error
     }
     return null;
     },
@@ -214,7 +213,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
           }),
         );
       } catch (_err) {
-        // Storage write failed or quota exceeded
+        // Ignore storage error
       }
     },
     [],
@@ -224,7 +223,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
     try {
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch (_err) {
-      // Session storage access restricted
+      // Ignore storage error
     }
     setResumableCall(null);
   }, []);
@@ -238,7 +237,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
           try {
             track.stop();
           } catch (_err) {
-            // Track may already be disposed
+            // Already disposed
           }
         });
         screenStreamRef.current = null;
@@ -249,7 +248,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
           try {
             track.stop();
           } catch (_err) {
-            // Track may already be disposed
+            // Already disposed
           }
         });
         localStreamRef.current = null;
@@ -262,7 +261,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
           peerConnectionRef.current.onconnectionstatechange = null;
           peerConnectionRef.current.close();
         } catch (_err) {
-          // Connection may already be closed
+          // Already closed
         }
         peerConnectionRef.current = null;
       }
@@ -317,7 +316,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
         try {
           peerConnectionRef.current.close();
         } catch (_err) {
-          // Prior connection already closed
+          // Already closed
         }
       }
 
@@ -732,7 +731,7 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
         try {
           track.stop();
         } catch (_err) {
-          // Track may already be disposed
+          // Already disposed
         }
       });
       screenStreamRef.current = null;
@@ -740,7 +739,6 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
 
     setIsScreenSharing(false);
 
-    // Revert outgoing video track back to the camera
     if (peerConnectionRef.current && cameraTrackRef.current) {
       const sender = peerConnectionRef.current
         .getSenders()
@@ -794,7 +792,6 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isScreenSharing, socket, stopScreenShare]);
 
-  // Resume a recently interrupted call (e.g. after page reload)
   const resumeCall = useCallback(() => {
     if (!resumableCall) return;
     const { targetUserId, targetName, callType: cType, targetAvatar } =
@@ -877,7 +874,6 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
       if (!activeCallRoomIdRef.current || callStatusRef.current !== "active") return;
       console.log("[CallContext] meeting_joined in room, existing peers:", peers);
       if (Array.isArray(peers) && peers.length > 0) {
-        // The other peer is already present; initiate connection as caller
         const otherPeer = peers[0];
         await initiatePeerConnection(otherPeer.socket_id, true, otherPeer);
       }
@@ -965,7 +961,6 @@ export const CallProvider = ({ children }: { children: ReactNode }) => {
       const pc = peerConnectionRef.current;
       if (!candidate) return;
 
-      // Buffer candidate if remote description is not ready yet
       if (!pc || !pc.remoteDescription || !pc.remoteDescription.type) {
         iceQueue.current.enqueue(candidate);
         return;

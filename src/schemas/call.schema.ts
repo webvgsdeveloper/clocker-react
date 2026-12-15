@@ -2,9 +2,7 @@
 import { z } from "zod";
 import { idSchema } from "./common.schema";
 
-// Socket incoming_call: el handler deriva callerId de from/callerId/id sin
-// optional-chaining, así que basta verificar que el payload sea objeto; si no,
-// se descarta (nada de modal de llamada fantasma).
+// Validates incoming_call as an object so malformed payloads are dropped.
 export const incomingCallSchema = z.looseObject({
   from: idSchema.optional(),
   callerId: idSchema.optional(),

@@ -31,9 +31,6 @@ interface FilterBarProps {
   showDateFilter?: boolean;
 }
 
-/**
- * FilterBar Component
- */
 const FilterBar = memo(
   ({
     filters,

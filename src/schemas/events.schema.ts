@@ -15,7 +15,7 @@ export const pendingAttendanceSchema = z.looseObject({
   data: z.array(z.looseObject({ event_id: idSchema })),
 });
 
-// Socket: solo verifica que el payload sea objeto antes de guardarlo en estado.
+// Ensures socket payload is an object before storing in state.
 export const eventPromptSchema = z.looseObject({
   id: idSchema.optional(),
   event_id: idSchema.optional(),

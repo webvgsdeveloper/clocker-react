@@ -32,7 +32,7 @@ const sharedLanguageOptions = {
 export default tseslint.config(
   { ignores: ["dist"] },
 
-  // JavaScript / JSX (legacy, durante la migración incremental)
+  // JavaScript / JSX
   {
     files: ["**/*.{js,jsx}"],
     extends: [js.configs.recommended],
@@ -70,20 +70,18 @@ export default tseslint.config(
           caughtErrorsIgnorePattern: "^_",
         },
       ],
-      // Fase 6 completada: todos los `any` fueron tipados (payloads de socket,
-      // reducers de clave dinámica con filas tipadas, respuestas de API con
-      // DTOs). La regla queda en "error" para impedir que vuelvan a entrar.
+      // Keep as error to prevent `any` from creeping back into typed payloads and DTOs.
       "@typescript-eslint/no-explicit-any": "error",
     },
   },
 
-  // Archivos de configuración raíz (entorno Node)
+  // Root config files (Node environment)
   {
     files: ["*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
   },
 
-  // Contextos: permiten exports que no son componentes
+  // Contexts allow non-component exports
   {
     files: ["src/contexts/**/*.{js,jsx,ts,tsx}"],
     rules: { "react-refresh/only-export-components": "off" },

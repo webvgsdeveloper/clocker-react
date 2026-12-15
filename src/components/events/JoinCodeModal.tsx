@@ -14,7 +14,6 @@ interface JoinCodeModalProps {
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
 
-// Lightweight modal to join a meeting room by its code.
 const JoinCodeModal = ({
   isOpen,
   value,

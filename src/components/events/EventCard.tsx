@@ -1,4 +1,4 @@
-// src/components/events/EventCard.jsx
+// src/components/events/EventCard.tsx
 import { memo } from "react";
 import { motion } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -57,7 +57,6 @@ interface EventCardProps {
   onQuickAttendance: (eventId: Id, attended: boolean) => void;
 }
 
-// One event card: status, meta, attendance progress and management actions.
 const EventCard = memo(
   ({
     event,
@@ -103,7 +102,6 @@ const EventCard = memo(
     return (
       <motion.article variants={fadeInUp} className="h-full">
         <div className="bg-vgswhite rounded-xl border border-vgsgray/20 hover:border-vgsdarkblue/30 shadow-xs transition-colors duration-200 overflow-hidden flex flex-col h-full">
-          {/* Type & status */}
           <div className="px-5 pt-4 pb-2 flex justify-between items-center gap-2 border-b border-vgsgray/10">
             <div className="flex items-center gap-1.5 flex-wrap">
               <Badge variant="blue" size="xs" icon={faTag}>
@@ -129,7 +127,6 @@ const EventCard = memo(
             </div>
           </div>
 
-          {/* Body */}
           <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
               <h4 className="text-base font-semibold text-vgsdarkblue line-clamp-1 leading-snug">
@@ -142,7 +139,6 @@ const EventCard = memo(
               )}
             </div>
 
-            {/* Organizer & audience */}
             <div className="space-y-2 pt-2 border-t border-vgsgray/15 text-xs text-vgsgray">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
@@ -192,7 +188,6 @@ const EventCard = memo(
               </div>
             </div>
 
-            {/* Attendance progress */}
             <div className="bg-vgsgray/5 rounded-lg p-3 border border-vgsgray/15 space-y-2">
               <div className="flex justify-between items-center text-[11px]">
                 <span className="font-semibold text-vgsblack">
@@ -259,7 +254,6 @@ const EventCard = memo(
             </div>
           </div>
 
-          {/* Actions */}
           <div className="px-5 py-3 bg-vgsgray/5 border-t border-vgsgray/15 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Button

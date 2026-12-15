@@ -103,8 +103,7 @@ const EventDetailModal = ({
     try {
       const res = await api.getEventById(token, eventId);
       if (res?.data) {
-        // El endpoint de detalle entrega una forma más rica (participantes,
-        // stats) que el EventRecord genérico; la afirmamos en el límite.
+        // Detail endpoint returns richer fields (participants, stats) than EventRecord.
         setEventData(res.data as EventDetail);
         setEditingAttendance({});
         setHasChanges(false);
@@ -284,7 +283,6 @@ const EventDetailModal = ({
               </div>
             ) : (
               <>
-                {/* Stats Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="bg-vgsgray/5 border border-vgsgray/20 rounded-xl p-3 text-center">
                     <span className="text-[10px] font-semibold text-vgsgray block">
@@ -320,7 +318,6 @@ const EventDetailModal = ({
                   </div>
                 </div>
 
-                {/* Meeting Room Card */}
                 {(eventData?.has_meeting || eventData?.meeting_code) && (
                   <div className="bg-vgsdarkblue/5 border border-vgsdarkblue/20 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
@@ -401,7 +398,6 @@ const EventDetailModal = ({
                   </div>
                 )}
 
-                {/* My Participation Banner if pending */}
                 {myParticipation &&
                   myParticipation.attendance_status === "pending" && (
                     <div className="bg-amber-50/70 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -437,7 +433,6 @@ const EventDetailModal = ({
                     </div>
                   )}
 
-                {/* Participants Section */}
                 <div className="space-y-3">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                     <div className="flex items-center gap-2">
@@ -460,7 +455,6 @@ const EventDetailModal = ({
                     )}
                   </div>
 
-                  {/* Filters Bar: Search & Animated Pill Selector */}
                   <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                     <div className="flex-1">
                       <Input
@@ -473,7 +467,6 @@ const EventDetailModal = ({
                       />
                     </div>
 
-                    {/* Animated Pill filter for status */}
                     <div className="flex bg-vgsgray/10 p-1 rounded-lg border border-vgsgray/20 relative shrink-0">
                       {[
                         { id: "all", label: "All" },
@@ -508,7 +501,6 @@ const EventDetailModal = ({
                     </div>
                   </div>
 
-                  {/* Participants List */}
                   <div className="divide-y divide-vgsgray/20 border border-vgsgray/20 rounded-xl overflow-hidden max-h-72 overflow-y-auto bg-vgswhite">
                     {participants.length === 0 ? (
                       <p className="p-6 text-center text-xs text-vgsgray">
@@ -561,7 +553,6 @@ const EventDetailModal = ({
                               </div>
                             </div>
 
-                            {/* Attendance Controls / Badge */}
                             <div className="flex items-center gap-2 shrink-0">
                               {isAdminOrOrganizer ? (
                                 <div className="flex gap-1">
@@ -620,7 +611,6 @@ const EventDetailModal = ({
             )}
           </div>
 
-          {/* Footer */}
           <div className="bg-vgsgray/5 px-6 py-3 border-t border-vgsgray/20 flex justify-between items-center shrink-0">
             <span className="text-[11px] text-vgsgray">
               {isAdminOrOrganizer

@@ -68,7 +68,6 @@ const CallManager = () => {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const callingPreviewVideoRef = useRef<HTMLVideoElement>(null);
 
-  // Prevent leaving during call
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (callStatus !== "idle") {
@@ -92,7 +91,6 @@ const CallManager = () => {
     }
   }, [callStatus, isMinimized]);
 
-  // Duration timer
   useEffect(() => {
     if (callStatus !== "active") {
       setCallDuration(0);
@@ -106,7 +104,7 @@ const CallManager = () => {
 
   const formatTimer = (totalSeconds: number) => formatSecondsToTime(totalSeconds);
 
-  // Bind remote video stream directly (muted={true} avoids browser autoplay block)
+  // muted={true} prevents browser autoplay blocking on remote video.
   useEffect(() => {
     const videoEl = remoteVideoRef.current;
     if (videoEl && remoteStream) {
@@ -119,7 +117,6 @@ const CallManager = () => {
     }
   }, [remoteStream, streamVersion, callStatus]);
 
-  // Bind local video stream in PiP
   useEffect(() => {
     const videoEl = localVideoRef.current;
     if (videoEl && stream && (callStatus === "active" || callStatus === "calling")) {
@@ -130,7 +127,6 @@ const CallManager = () => {
     }
   }, [stream, callStatus, isCamOff, isScreenSharing]);
 
-  // Bind local stream to calling preview
   useEffect(() => {
     const videoEl = callingPreviewVideoRef.current;
     if (videoEl && stream && callStatus === "calling") {
@@ -149,14 +145,12 @@ const CallManager = () => {
     }
   };
 
-  // Check if remote video track is active (matches MeetingRoom pattern)
   const hasRemoteVideo =
     callType === "video" &&
     !remoteCamOff &&
     !!remoteStream &&
     remoteStream.getVideoTracks().some((t) => t.enabled);
 
-  // Check if local video track is active
   const hasLocalVideo =
     !isCamOff &&
     !!stream &&
@@ -164,11 +158,10 @@ const CallManager = () => {
 
   return (
     <>
-      {/* Persistent Remote Audio Stream: ALWAYS mounted in DOM just like MeetingRoom.jsx */}
+      {/* Always mounted in DOM so remote audio never drops across layout toggles. */}
       <RemoteAudioStream stream={remoteStream} streamVersion={streamVersion} isAudioMuted={false} />
 
       <AnimatePresence>
-        {/* Banner: Resumable Call prompt after page reload */}
         {callStatus === "idle" && resumableCall && (
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -217,7 +210,6 @@ const CallManager = () => {
           </motion.div>
         )}
 
-        {/* Incoming Call Notification */}
         {callStatus === "receiving" && (
           <IncomingCallModal
             callerInfo={callerInfo}
@@ -227,7 +219,6 @@ const CallManager = () => {
           />
         )}
 
-        {/* Active & Calling Screen: Unified single-mounted container that toggles between full stage and floating PiP */}
         {(callStatus === "active" || callStatus === "calling") && (
           <motion.div
             drag={isMinimized}
@@ -249,7 +240,6 @@ const CallManager = () => {
                 : "inset-0 z-10002 w-screen h-screen rounded-none"
             } bg-vgsblack flex flex-col text-vgswhite select-none pointer-events-auto overflow-hidden`}
           >
-            {/* Header Bar */}
             <header
               className={`px-4 ${
                 isMinimized ? "py-2 cursor-grab active:cursor-grabbing" : "py-3.5"
@@ -301,7 +291,6 @@ const CallManager = () => {
                 </div>
               </div>
 
-              {/* Header Actions */}
               <div className="flex items-center gap-2">
                 {isMinimized && callStatus === "active" && (
                   <span className="text-[11px] font-mono text-green-400 font-semibold mr-1">
@@ -322,10 +311,8 @@ const CallManager = () => {
               </div>
             </header>
 
-            {/* Video Viewport Stage */}
             <main className="relative flex-1 bg-vgsblack flex items-center justify-center overflow-hidden">
               {callStatus === "calling" ? (
-                /* Dialing / Ringing preview */
                 <div className="relative w-full h-full flex flex-col items-center justify-center bg-vgsblack p-4">
                   {callType === "video" && stream && (
                     <video
@@ -369,9 +356,7 @@ const CallManager = () => {
                   </div>
                 </div>
               ) : (
-                /* Active Call Stage */
                 <>
-                  {/* Remote Video Stream: ALWAYS mounted in DOM, muted={true} so browser never blocks video */}
                   <video
                     ref={remoteVideoRef}
                     autoPlay
@@ -383,7 +368,6 @@ const CallManager = () => {
                     } ${hasRemoteVideo ? "block" : "hidden"}`}
                   />
 
-                  {/* Remote Avatar Fallback if camera is off */}
                   {!hasRemoteVideo && (
                     <div className="flex flex-col items-center justify-center p-4 text-center">
                       <div className="relative mb-3">
@@ -419,7 +403,6 @@ const CallManager = () => {
                     </div>
                   )}
 
-                  {/* Reconnecting Overlay */}
                   {isReconnecting && (
                     <div className="absolute inset-0 bg-vgsblack/80 backdrop-blur-md flex flex-col items-center justify-center z-30 p-4">
                       <div className="w-10 h-10 rounded-full border-4 border-yellow-400 border-t-transparent animate-spin mb-3" />
@@ -432,7 +415,6 @@ const CallManager = () => {
                     </div>
                   )}
 
-                  {/* Local PiP Preview Box */}
                   {callType === "video" && (
                     <motion.div
                       layout
@@ -489,7 +471,6 @@ const CallManager = () => {
               )}
             </main>
 
-            {/* Bottom Controls Bar */}
             <CallControlsBar
               isMinimized={isMinimized}
               toggleMute={toggleMute}

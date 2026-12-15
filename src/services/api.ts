@@ -33,7 +33,6 @@ import type {
 
 const API_BASE_URL = env.VITE_API_URL;
 
-/** Extrae un mensaje de error legible de la respuesta del backend. */
 const extractErrorMessage = (data: unknown): string => {
   if (data && typeof data === "object") {
     const d = data as { message?: string | string[]; error?: string };
@@ -47,23 +46,17 @@ const extractErrorMessage = (data: unknown): string => {
 const toErrorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-/**
- * Tipo por defecto de las respuestas de los endpoints sin un DTO específico:
- * sobre de datos del backend con envoltura conocida y extras opacos. Los
- * fallos se lanzan como ApiError (ver request()).
- */
 type DefaultResponse = ApiEnvelope;
 
 type Token = string | null;
 
-/** Envoltura común del backend. */
 interface ApiEnvelope {
   success?: boolean;
   error?: string;
   [key: string]: unknown;
 }
 
-/** Metadatos de paginación (los nombres de campo varían según el endpoint). */
+// Pagination field names vary across backend endpoints.
 interface PageMeta {
   total_records?: number;
   total_pages?: number;
@@ -125,7 +118,6 @@ interface UpdateProfileResponse extends ApiEnvelope {
   data?: { nombre?: string; profile_picture?: string | null };
 }
 
-/** Datos de una reunión: evento más banderas de rol del solicitante. */
 interface MeetingInfoData extends Partial<EventRecord> {
   event?: EventRecord;
   is_host?: boolean;
@@ -219,11 +211,7 @@ class ApiService {
     return localStorage.getItem("activeGroupId");
   }
 
-  /**
-   * Núcleo de red compartido por los verbos. Lanza ApiError ante fallo de red,
-   * sesión expirada (401), HTTP no-OK o respuesta del backend con
-   * `success: false`. En caso de éxito devuelve el payload tal cual.
-   */
+  // Shared HTTP transport; throws ApiError on network, 401, non-OK, or success: false.
   private async request<T>(
     endpoint: string,
     init: RequestInit,
@@ -579,7 +567,6 @@ class ApiService {
     return blob;
   }
 
-  // Events Endpoints
   async getEventTypes(token: Token) {
     return this.get<EventTypesResponse>("events/types", token, eventTypesSchema);
   }

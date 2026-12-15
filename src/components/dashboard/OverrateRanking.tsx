@@ -11,8 +11,6 @@ interface OverrateRankingProps {
   items: OverrateItem[];
 }
 
-// Secondary panel next to the main usage chart: total excess time per status,
-// as a ranked list of thin bars so it reads as a different kind of view.
 const OverrateRanking = ({ items }: OverrateRankingProps) => {
   if (items.length === 0) {
     return (

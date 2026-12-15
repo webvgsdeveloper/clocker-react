@@ -121,8 +121,7 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
     hiddenCats,
   });
 
-  // Only force a width (and the scroll it implies) once the bars would be too
-  // cramped; a typical team fits the card with no scrollbar.
+  // Only force min-width scrolling once bars would get cramped.
   const chartMinWidth = useMemo(
     () => Math.max(chartData.length * 72, 480),
     [chartData.length],

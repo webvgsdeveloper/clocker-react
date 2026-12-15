@@ -34,8 +34,6 @@ interface PayrollTableProps {
   onSelectEmployee?: (row: ReportRow) => void;
 }
 
-// Team payroll table: search, sortable columns, aggregated totals row, anomaly
-// highlighting and row drill-down into a single employee.
 const PayrollTable = ({ rows, onSelectEmployee }: PayrollTableProps) => {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortState>({

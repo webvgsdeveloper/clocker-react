@@ -19,6 +19,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import type { Id } from "../../types";
 import Button from "../common/Button";
+import { isImportant } from "./notificationUtils";
 
 export interface NotificationItem {
   id: Id;
@@ -31,8 +32,6 @@ export interface NotificationItem {
   eventId?: Id;
 }
 
-// Type → icon and a quiet tinted chip. Colour only lives on the chip, never
-// on the surfaces around it.
 const TYPE_META: Record<string, { icon: IconProp; chip: string }> = {
   success: { icon: faCircleCheck, chip: "bg-green-500/10 text-green-600" },
   error: { icon: faCircleExclamation, chip: "bg-vgsred/10 text-vgsred" },
@@ -43,11 +42,7 @@ const TYPE_META: Record<string, { icon: IconProp; chip: string }> = {
   info: { icon: faBell, chip: "bg-vgsgray/20 text-vgsblack/60" },
 };
 
-const IMPORTANT_TYPES = new Set(["error", "warning", "attendance"]);
-export const isImportant = (n: NotificationItem): boolean =>
-  n.priority === "high" || (n.type ? IMPORTANT_TYPES.has(n.type) : false);
-
-export const timeAgo = (date: string | number | Date): string => {
+const timeAgo = (date: string | number | Date): string => {
   const diff = Math.max(0, Date.now() - new Date(date).getTime());
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return "just now";
@@ -108,7 +103,6 @@ const NotificationCard = memo(
             : "border-vgsgray/15 bg-vgsgray/5 hover:bg-vgsgray/10"
         }`}
       >
-        {/* Unread marker */}
         <span
           aria-hidden="true"
           className={`mt-2 h-2 w-2 shrink-0 rounded-full ${
@@ -116,7 +110,6 @@ const NotificationCard = memo(
           }`}
         />
 
-        {/* Type chip */}
         <span
           aria-hidden="true"
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${meta.chip}`}
@@ -158,7 +151,6 @@ const NotificationCard = memo(
             </span>
           )}
 
-          {/* Attendance has inline actions */}
           {n.type === "attendance" && onAttendanceConfirm && (
             <div className="mt-2 flex gap-2">
               <Button
@@ -184,8 +176,6 @@ const NotificationCard = memo(
             </div>
           )}
         </div>
-
-        {/* 3-dot context menu (not for synthetic attendance items) */}
         {n.type !== "attendance" && (
           <div className="relative" ref={menuRef}>
             <button

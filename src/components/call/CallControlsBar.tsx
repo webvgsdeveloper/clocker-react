@@ -61,7 +61,6 @@ const CallControlsBar = ({
             : "bg-vgsblack/95 backdrop-blur-xl border border-vgswhite/15 px-6 sm:px-8 py-3 rounded-full shadow-lg flex items-center gap-3 sm:gap-5"
         }
       >
-        {/* Microphone */}
         <button
           type="button"
           onClick={toggleMute}
@@ -75,7 +74,6 @@ const CallControlsBar = ({
           <FontAwesomeIcon icon={isMuted ? faMicrophoneSlash : faMicrophone} />
         </button>
 
-        {/* Camera (video calls only) */}
         {callType === "video" && (
           <button
             type="button"
@@ -91,7 +89,6 @@ const CallControlsBar = ({
           </button>
         )}
 
-        {/* Screen share (active video calls only, hidden when minimized) */}
         {callType === "video" && callStatus === "active" && !isMinimized && (
           <button
             type="button"
@@ -107,7 +104,6 @@ const CallControlsBar = ({
           </button>
         )}
 
-        {/* Device selector (active calls, hidden when minimized) */}
         {callStatus === "active" && !isMinimized && (
           <DeviceMenu
             availableDevices={availableDevices}
@@ -119,7 +115,6 @@ const CallControlsBar = ({
           />
         )}
 
-        {/* Hang up */}
         <button
           type="button"
           onClick={endCall}

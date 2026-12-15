@@ -37,7 +37,6 @@ export default function useActiveSpeaker(
     const ctx = ctxRef.current;
     const nodes = nodesRef.current;
 
-    // Attach analysers for new streams that carry audio.
     for (const { id, stream } of entries) {
       if (!stream || nodes.has(id)) continue;
       if (stream.getAudioTracks().length === 0) continue;
@@ -56,7 +55,6 @@ export default function useActiveSpeaker(
       }
     }
 
-    // Drop analysers for streams that left.
     const ids = new Set(entries.map((e) => e.id));
     for (const [id, node] of nodes) {
       if (!ids.has(id)) {
@@ -92,7 +90,6 @@ export default function useActiveSpeaker(
     };
   }, [key, entries]);
 
-  // Full teardown on unmount.
   useEffect(() => {
     const nodes = nodesRef.current;
     const ctx = ctxRef;

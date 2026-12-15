@@ -1,6 +1,5 @@
 import type { Id } from "./common.types";
 
-/** Contacto en la lista de chat (chat/list). */
 export interface ChatContact {
   id: Id;
   nombre?: string;
@@ -12,7 +11,6 @@ export interface ChatContact {
   is_muted?: boolean;
 }
 
-/** Mensaje individual de una conversación (chat/messages/:id). */
 export interface ChatMessage {
   id: Id;
   sender_id: Id;
@@ -24,7 +22,6 @@ export interface ChatMessage {
   read?: boolean;
 }
 
-/** Notificación del centro de notificaciones. */
 export interface NotificationItem {
   id: Id;
   title: string;
@@ -34,7 +31,6 @@ export interface NotificationItem {
   created_at?: string;
 }
 
-/** Fila de contacto del chat admin (DTO snake_case de la API). */
 export interface ChatContactRow {
   id?: Id;
   user_id?: Id;
@@ -47,7 +43,6 @@ export interface ChatContactRow {
   [key: string]: unknown;
 }
 
-/** Mensaje del chat admin (DTO snake_case de la API). */
 export interface ChatMessageRow {
   id: Id;
   sender_id?: Id;

@@ -78,12 +78,11 @@ const StatusManager = () => {
     [],
   );
 
-  // Every change asks for confirmation first, so nobody switches by mistake.
+  // Confirm every change first to avoid accidental switches.
   const handleSelect = (newStatus: string) =>
     setConfirmModal(buildConfirmation(newStatus));
 
-  // Keep the dialog open while the change is in flight; close only once the
-  // server accepts it, so a rejected change stays on screen to retry.
+  // Keep dialog open while in flight so failed changes can retry.
   const handleConfirm = async () => {
     if (!confirmModal.pendingStatus) return;
     const ok = await changeStatus(confirmModal.pendingStatus);

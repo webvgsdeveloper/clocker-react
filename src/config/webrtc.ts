@@ -1,14 +1,11 @@
 // src/config/webrtc.ts
-/**
- * Shared WebRTC STUN and TURN server configuration for p2p calls and meeting rooms.
- */
 import { env } from "./env";
 
 const customTurnServers: RTCIceServer[] = [];
 
 if (env.VITE_TURN_URL) {
   customTurnServers.push({
-    // Admite varias URLs separadas por comas (udp, tcp, tls).
+    // Supports multiple comma-separated URLs (udp, tcp, tls).
     urls: env.VITE_TURN_URL.split(",").map((url) => url.trim()),
     username: env.VITE_TURN_USERNAME || "",
     credential: env.VITE_TURN_PASSWORD || "",

@@ -18,6 +18,15 @@ export default defineConfig(({ mode }) => {
         },
       },
       rollupOptions: {
+        onwarn(warning, defaultHandler) {
+          if (
+            warning.code === "INVALID_ANNOTATION" &&
+            warning.message.includes("node_modules/zod/")
+          ) {
+            return;
+          }
+          defaultHandler(warning);
+        },
         output: {
           manualChunks(id) {
             if (id.includes("node_modules")) {

@@ -7,10 +7,7 @@ interface RemoteAudioStreamProps {
   isAudioMuted?: boolean;
 }
 
-/**
- * Persistent Remote Audio Stream.
- * Remains mounted in DOM to prevent browser audio dropouts during layout toggles or minimization.
- */
+// Keep mounted in DOM to prevent audio dropouts during layout toggles.
 const RemoteAudioStream = memo(
   ({ stream, streamVersion, isAudioMuted }: RemoteAudioStreamProps) => {
     const audioRef = useRef<HTMLAudioElement>(null);

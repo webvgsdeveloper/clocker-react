@@ -19,10 +19,7 @@ interface AttendanceResult {
   error?: string;
 }
 
-/**
- * Evento tal como llega por socket para el prompt de asistencia: el backend usa
- * indistintamente id/event_id y añade title/message; el resto es opaco.
- */
+// Backend alternates id/event_id on attendance prompt socket payloads.
 export interface EventPromptPayload {
   id?: Id;
   event_id?: Id;
@@ -61,10 +58,6 @@ export const useEvents = (): EventsContextValue => {
   return context;
 };
 
-/**
- * Helper to validate user creation/editing permissions for events
- * according to backend rules.
- */
 export function canCreateEvents(
   user: User | null | undefined,
   currentWorkgroupId: Id | null | undefined,
@@ -130,8 +123,7 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     fetchPendingAttendances();
-    // activeGroup?.id: las asistencias pendientes se filtran por grupo activo,
-    // así que se recargan al cambiar de grupo (el header x-workgroup-id cambia).
+    // Pending attendances are scoped per active workgroup (x-workgroup-id header).
   }, [fetchPendingAttendances, activeGroup?.id]);
 
   const confirmAttendance = useCallback(
@@ -183,7 +175,6 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
     setEventsRefreshKey((k) => k + 1);
   }, []);
 
-  // WebSocket Listeners for real-time events
   useEffect(() => {
     if (!socket || !user?.user_id) return;
 

@@ -159,7 +159,6 @@ const ConfirmationBox = ({
               </div>
             </div>
 
-            {/* Botones */}
             <div className=" border-t border-dotted border-vgsgray px-6 py-4 flex flex-row-reverse gap-3">
               <Button
                 onClick={onConfirm}

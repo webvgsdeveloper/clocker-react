@@ -51,7 +51,6 @@ const AttendancePromptModal = () => {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
         <motion.div
           variants={backdropVariants}
           initial="hidden"
@@ -62,7 +61,6 @@ const AttendancePromptModal = () => {
           aria-hidden="true"
         />
 
-        {/* Modal Card */}
         <motion.div
           variants={popIn}
           initial="hidden"
@@ -72,7 +70,6 @@ const AttendancePromptModal = () => {
           role="dialog"
           aria-modal="true"
         >
-          {/* Top accent bar */}
           <div className="h-1.5 bg-vgsred" />
 
           <div className="p-6">

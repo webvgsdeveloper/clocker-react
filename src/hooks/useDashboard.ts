@@ -16,7 +16,7 @@ export interface DashboardTab {
   label: string;
   icon: IconProp;
   group: string;
-  // El plan (RIESGO #4) exige conservar perm como string | string[].
+  // Keep string | string[] for single or multi-permission tab checks.
   perm?: string | string[];
   [key: string]: unknown;
 }
@@ -31,7 +31,7 @@ interface DashboardData {
   meta: DashboardMeta;
 }
 
-/** Cambio de estado de un usuario recibido por socket (claves variables). */
+// Socket payload uses varying key names across status events.
 interface UserStatusChangePayload {
   user_id?: Id;
   userId?: Id;
@@ -53,8 +53,7 @@ interface DashboardFilters {
   nombre: string;
   cedula: string;
   estado: string;
-  // En runtime el DateRangePicker entrega objetos Date; el picker solo se
-  // muestra fuera del panel admin, así que aquí normalmente queda en null.
+  // DateRangePicker delivers Date objects; unused in admin panel.
   fechaInicio: Date | null;
   fechaFin: Date | null;
 }
@@ -267,7 +266,6 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
   const addNotificationRef = useRef(addNotification);
   addNotificationRef.current = addNotification;
 
-  // Socket listener for live updates
   useEffect(() => {
     if (!socket || !user?.user_id) return;
 

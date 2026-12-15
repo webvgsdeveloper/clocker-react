@@ -24,13 +24,9 @@ export const useNotification = (): NotificationContextValue => {
   return context;
 };
 
-// How many toasts may stack on screen at once; older ones drop off the top.
 const MAX_VISIBLE_TOASTS = 3;
 
-// Read/deleted state is persisted so it survives within the session and is
-// ready to back onto an API later.
-// shortcut: in-memory notification ids reset each reload, so this only keeps
-// state across reloads once a backend supplies stable ids; wire that then.
+// Persisted in localStorage; in-memory ids reset on reload until backend supplies stable ids.
 const READ_KEY = "vgs_notif_read_ids";
 const DELETED_KEY = "vgs_notif_deleted_ids";
 
@@ -154,16 +150,13 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
       setNotifications((prev) => [newNotif, ...prev]);
 
       if (isNew) {
-        // Sound, vibration and the system notification live here only — the
-        // Toast component must not re-trigger them, or every alert fires twice.
+        // Sound, vibration, and system notification live here so Toast stays purely presentational.
         if (type !== "loading") {
           if (audioEnabled.current) {
             const audio = new Audio("sounds/noty.mp3");
             audio.play().catch(() => {});
           }
 
-          // Muted chat senders already returned above, so any vibration here
-          // is for an alert the user still wants.
           if (typeof navigator.vibrate === "function") navigator.vibrate(60);
 
           if (document.hidden && Notification.permission === "granted") {
@@ -176,8 +169,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
         }
 
         setActiveToasts((prev) => {
-          // Drop a copy of this alert that is still on screen (dedup), then
-          // cap the visible stack so a burst can't bury the UI.
+          // Deduplicate active alerts and cap visible stack.
           const deduped =
             type === "loading"
               ? prev
@@ -197,8 +189,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     [],
   );
 
-  // A one-off toast that does NOT enter the notification list — for action
-  // confirmations like "Notification deleted".
+  // One-off toast omitted from the notification list.
   const showToast = useCallback(
     (title: string, message: string, type: string = "success") => {
       setActiveToasts((prev) =>
@@ -268,8 +259,6 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  // The list consumers see: transient "loading" toasts and deleted items are
-  // excluded, and each item carries its resolved read state.
   const visibleNotifications = useMemo(
     () =>
       notifications

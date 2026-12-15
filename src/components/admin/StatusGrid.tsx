@@ -36,8 +36,7 @@ const StatusGrid = memo(
     );
     const [viewMode, setViewMode] = useState("grid");
 
-    // Real Time hides administrators (this panel only). The list is server
-    // paginated, so a page holding an admin shows fewer than its page size.
+    // Hide admins in Real Time; server pagination means pages with admins show fewer items.
     const visibleUsers = users.filter((u) => u.rol !== "administrator");
 
     const formattedSync = lastUpdate

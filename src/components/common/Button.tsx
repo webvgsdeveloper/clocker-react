@@ -58,8 +58,7 @@ const Button = ({
     active: "bg-vgsdarkblue text-vgswhite focus-visible:ring-vgsdarkblue focus-visible:ring-2 focus-visible:ring-offset-2",
   };
 
-  // Hover motion stays within a pixel; press feedback lives in baseStyles.
-  // Keys are kept so existing `animation` props keep working.
+  // Keep legacy animation keys mapped so existing callers don't break.
   const lift = "enabled:hover:-translate-y-px";
   const animations: Record<string, string> = {
     grow: lift,

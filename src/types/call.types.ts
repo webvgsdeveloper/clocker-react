@@ -1,9 +1,7 @@
 import type { Id } from "./common.types";
 
-/** Dirección/medio de una llamada 1-a-1. */
 export type CallType = "audio" | "video" | "screen";
 
-/** Estado de la máquina de llamadas 1-a-1. */
 export type CallStatus =
   | "idle"
   | "calling"
@@ -12,7 +10,6 @@ export type CallStatus =
   | "in-call"
   | "ended";
 
-/** Información del interlocutor en una llamada. */
 export interface CallerInfo {
   userId: Id;
   nombre?: string;
@@ -20,10 +17,7 @@ export interface CallerInfo {
   avatar?: string | null;
 }
 
-/**
- * Llamada reanudable tras un F5, persistida en sessionStorage bajo la clave
- * `clocker_active_call`.
- */
+/** Resumable call persisted in sessionStorage (`clocker_active_call`). */
 export interface ResumableCall {
   callId?: string;
   peer: CallerInfo;
@@ -31,14 +25,12 @@ export interface ResumableCall {
   startedAt?: number;
 }
 
-/** Dispositivos de entrada/salida disponibles (ver services/webrtc/media.ts). */
 export interface MediaDeviceList {
   cameras: MediaDeviceInfo[];
   microphones: MediaDeviceInfo[];
   speakers: MediaDeviceInfo[];
 }
 
-/** Dispositivos seleccionados actualmente (selector de cámara/micrófono). */
 export interface SelectedDevices {
   cameraId?: string | null;
   microphoneId?: string | null;
