@@ -19,6 +19,9 @@ ENV VITE_SOCKET_URL=$VITE_SOCKET_URL
 ENV VITE_BASE_PATH=$VITE_BASE_PATH
 
 COPY . .
+# Verificación de tipos estricta antes de empaquetar: `vite build` no comprueba
+# tipos, así que el typecheck bloquea el build de la imagen ante errores de TS.
+RUN npm run typecheck
 RUN npm run build
 
 # NGINX Alpine No-Root
