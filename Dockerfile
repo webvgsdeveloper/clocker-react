@@ -18,10 +18,16 @@ RUN --mount=type=cache,target=/root/.npm \
 ARG VITE_API_URL=https://api.ventureglobalsolution.com/api
 ARG VITE_SOCKET_URL=https://api.ventureglobalsolution.com
 ARG VITE_BASE_PATH=/
+ARG VITE_TURN_URL=
+ARG VITE_TURN_USERNAME=
+ARG VITE_TURN_PASSWORD=
 
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SOCKET_URL=$VITE_SOCKET_URL
 ENV VITE_BASE_PATH=$VITE_BASE_PATH
+ENV VITE_TURN_URL=$VITE_TURN_URL
+ENV VITE_TURN_USERNAME=$VITE_TURN_USERNAME
+ENV VITE_TURN_PASSWORD=$VITE_TURN_PASSWORD
 
 COPY . .
 # Verificación de tipos estricta antes de empaquetar: `vite build` no comprueba
