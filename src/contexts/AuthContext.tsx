@@ -140,10 +140,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!user || !user.workgroups) return;
       const group = user.workgroups.find((g) => g.id === Number(groupId));
       if (group) {
-        // El header x-workgroup-id se lee de localStorage en cada request, así
-        // que basta actualizarlo e invalidar el cache para que todo lo que
-        // depende del grupo (React Query + fetches manuales con dep activeGroup)
-        // se recargue — sin recargar la página (se preserva el socket y la SPA).
         setActiveGroup(group);
         localStorage.setItem("activeGroupId", String(group.id));
         queryClient.invalidateQueries();
@@ -168,10 +164,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (socket.current) socket.current.disconnect();
 
       const newSocket = io(env.VITE_SOCKET_URL, {
+        auth: (cb) => cb({ token: localStorage.getItem("token") }),
         secure: true,
         reconnection: true,
-        // rejectUnauthorized is an engine.io/TLS option passed through; cast
-        // because it is not in the public ManagerOptions & SocketOptions type.
         rejectUnauthorized: false,
       } as Partial<ManagerOptions & SocketOptions>);
 

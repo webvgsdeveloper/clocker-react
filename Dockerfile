@@ -7,7 +7,6 @@ WORKDIR /app
 ENV NODE_OPTIONS="--max-old-space-size=2048"
 
 COPY package*.json ./
-# Reintenta ante cortes de red (ECONNRESET); la caché conserva lo ya descargado.
 RUN --mount=type=cache,target=/root/.npm \
     for i in 1 2 3 4 5; do \
       npm ci --no-audit --prefer-offline --maxsockets=5 --fetch-retries=5 && exit 0; \
@@ -30,8 +29,6 @@ ENV VITE_TURN_USERNAME=$VITE_TURN_USERNAME
 ENV VITE_TURN_PASSWORD=$VITE_TURN_PASSWORD
 
 COPY . .
-# Verificación de tipos estricta antes de empaquetar: `vite build` no comprueba
-# tipos, así que el typecheck bloquea el build de la imagen ante errores de TS.
 RUN npm run typecheck
 RUN npm run build
 
