@@ -8,7 +8,6 @@ import {
   useMemo,
 } from "react";
 import type { ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 import { env } from "../config/env";
 import {
@@ -74,7 +73,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
   const socket = useRef<Socket | null>(null);
   const { addNotification } = useNotification();
-  const queryClient = useQueryClient();
 
   const logout = useCallback(async () => {
     try {
@@ -144,12 +142,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!user || !user.workgroups) return;
       const group = user.workgroups.find((g) => g.id === Number(groupId));
       if (group) {
+        // Query keys carry the group id, so every view refetches on its own.
         setActiveGroup(group);
         localStorage.setItem("activeGroupId", String(group.id));
-        queryClient.invalidateQueries();
       }
     },
-    [user, queryClient],
+    [user],
   );
 
   const lastJoinedUserRef = useRef<Id | null>(null);

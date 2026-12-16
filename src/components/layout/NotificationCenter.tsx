@@ -63,14 +63,12 @@ const BUCKET_ORDER = ["Today", "Yesterday", "This week", "Earlier"];
 interface NotificationCenterProps {
   isOpen?: boolean;
   onClose: () => void;
-  loading?: boolean;
   error?: unknown;
 }
 
 const NotificationCenter = ({
   isOpen,
   onClose,
-  loading = false,
   error = null,
 }: NotificationCenterProps) => {
   const {
@@ -238,22 +236,6 @@ const NotificationCenter = ({
       };
 
   const renderBody = () => {
-    if (loading) {
-      return (
-        <ul className="space-y-2 p-4" aria-hidden="true">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <li key={i} className="flex gap-3 rounded-xl p-3">
-              <div className="h-9 w-9 shrink-0 animate-pulse rounded-lg bg-vgsgray/20" />
-              <div className="flex-1 space-y-2 py-1">
-                <div className="h-3 w-2/3 animate-pulse rounded bg-vgsgray/20" />
-                <div className="h-3 w-full animate-pulse rounded bg-vgsgray/15" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      );
-    }
-
     if (error) {
       return (
         <div className="flex flex-col items-center justify-center gap-3 p-10 text-center">
@@ -315,9 +297,6 @@ const NotificationCenter = ({
             </ul>
           </section>
         ))}
-        {hasMore && (
-          <p className="py-2 text-center text-xs text-vgsgray">Loading more...</p>
-        )}
       </div>
     );
   };

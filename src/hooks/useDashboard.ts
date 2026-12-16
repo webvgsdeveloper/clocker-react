@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
+import { useDelayedFlag } from "./useDelayedFlag";
 import { useNotification } from "../contexts/NotificationContext";
 import api from "../services/api";
 import { parseOrWarn, newDirectMessageSchema } from "../schemas";
@@ -29,6 +30,8 @@ interface DashboardMeta {
 interface DashboardData {
   users: AdminUser[];
   meta: DashboardMeta;
+  // Filters and page these users answer to.
+  scope: string;
 }
 
 // Socket payload uses varying key names across status events.
@@ -59,7 +62,7 @@ interface DashboardFilters {
 }
 
 export const useDashboard = (allTabs: DashboardTab[]) => {
-  const { token, can, user, socket } = useAuth();
+  const { token, can, user, socket, activeGroup } = useAuth();
   const { addNotification, showLoading, hideLoading } = useNotification();
 
   const queryClient = useQueryClient();
@@ -81,10 +84,6 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
     fechaFin: null,
   });
   const [debouncedFilters, setDebouncedFilters] = useState(filters);
-  const loadingRefs = useRef({ show: showLoading, hide: hideLoading });
-  useEffect(() => {
-    loadingRefs.current = { show: showLoading, hide: hideLoading };
-  }, [showLoading, hideLoading]);
 
   const allowedTabs = useMemo(() => {
     return allTabs.filter((tab) => {
@@ -115,9 +114,12 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
 
   const isListTab = activeTab === "status" || activeTab === "users";
 
+  const scope = JSON.stringify([debouncedFilters, currentPage]);
+
   const dashboardQueryKey = [
     "dashboard",
     activeTab,
+    activeGroup?.id,
     debouncedFilters,
     currentPage,
     sorting,
@@ -125,15 +127,18 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
 
   const {
     data: dashboardData,
-    isFetching,
     isLoading,
+    isPlaceholderData,
     dataUpdatedAt,
   } = useQuery<DashboardData>({
     queryKey: dashboardQueryKey,
     enabled: !!token && isListTab,
     // Keeps the list mounted while a new sort, filter or page loads.
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === activeTab ? previous : undefined,
+      previousQuery?.queryKey[1] === activeTab &&
+      previousQuery?.queryKey[2] === activeGroup?.id
+        ? previous
+        : undefined,
     queryFn: async () => {
       const params = {
         nombre: debouncedFilters.nombre,
@@ -170,32 +175,22 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
           total_records: Number(totalRecords) || userList.length,
           total_pages: Number(totalPages) || 1,
         },
+        scope,
       };
     },
   });
 
   const users = dashboardData?.users ?? [];
   const meta = dashboardData?.meta ?? EMPTY_META;
-  const loading = isListTab && isFetching;
+  // A new sort keeps the rows; new filters or another page replace them.
+  const isRefiltering = useDelayedFlag(
+    isPlaceholderData && dashboardData?.scope !== scope,
+  );
 
   // Reflect the last successful fetch as the "last update" timestamp.
   useEffect(() => {
     if (dataUpdatedAt) setLastUpdate(new Date(dataUpdatedAt));
   }, [dataUpdatedAt]);
-
-  // Drive the global loader overlay from the query's fetching state.
-  useEffect(() => {
-    const loaderId = "fetch-dashboard-data";
-    if (loading) {
-      loadingRefs.current.show(
-        loaderId,
-        "Clocker System",
-        "Synchronizing information...",
-      );
-    } else {
-      loadingRefs.current.hide(loaderId);
-    }
-  }, [loading]);
 
   const handleActionSuccess = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -330,7 +325,8 @@ export const useDashboard = (allTabs: DashboardTab[]) => {
     user,
     token,
     users,
-    loading: isLoading,
+    isLoading,
+    isRefiltering,
     showUserForm,
     setShowUserForm,
     editingUser,

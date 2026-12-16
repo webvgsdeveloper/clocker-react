@@ -23,6 +23,7 @@ import StatusBadge from "../common/StatusBadge";
 import Image from "../common/Image";
 import Input from "../common/Input";
 import ConfirmationBox from "../common/ConfirmationBox";
+import { MessagesSkeleton } from "../admin/ChatSkeleton";
 import { chatWindow, messagePop } from "../common/animations";
 import type { ChatMessageRow, Id } from "../../types";
 
@@ -241,9 +242,7 @@ const ClockerIA = () => {
               className="flex-1 p-4 overflow-y-auto bg-gray-50/50 space-y-4 scroll-smooth"
             >
               {loading && messages.length === 0 ? (
-                <div className="flex justify-center py-10">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-vgsdarkblue"></div>
-                </div>
+                <MessagesSkeleton />
               ) : (
                 <AnimatePresence initial={false}>
                   {messages.map((m, idx) => (

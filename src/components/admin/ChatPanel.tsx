@@ -11,12 +11,11 @@ import ContactListItem from "./ContactListItem";
 import ChatHeader from "./ChatHeader";
 import MessageList from "./MessageList";
 import ChatComposer from "./ChatComposer";
-import { panelVariants, staggerContainer } from "../common/animations";
+import { ContactsSkeleton } from "./ChatSkeleton";
+import { SkeletonSwap } from "../common/Skeleton";
 import type { MediaPreviewFile } from "../common/MediaMessage";
 import type { ChatListFilters } from "../../services/api";
 import type { User } from "../../types";
-
-const contactListVariants = staggerContainer(0.08);
 
 interface PreviewState {
   isOpen: boolean;
@@ -37,9 +36,12 @@ const ChatPanel = ({ token, currentUser, filters }: ChatPanelProps) => {
   const { startCall } = useCall();
   const {
     contacts,
+    isLoadingContacts,
+    isRefilteringContacts,
     selectedContact,
     setSelectedContact,
     messages,
+    isLoadingMessages,
     scrollRef,
     sendMessage,
     toggleMute,
@@ -50,12 +52,7 @@ const ChatPanel = ({ token, currentUser, filters }: ChatPanelProps) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={panelVariants}
-      className="flex h-[calc(100vh-300px)] min-h-125 w-full overflow-hidden rounded-xl border border-vgsgray/30 bg-vgswhite shadow-lg"
-    >
+    <div className="flex h-[calc(100vh-300px)] min-h-125 w-full overflow-hidden rounded-xl border border-vgsgray/30 bg-vgswhite shadow-lg">
       <MediaPreviewer
         isOpen={preview.isOpen}
         onClose={() => setPreview(CLOSED_PREVIEW)}
@@ -69,25 +66,27 @@ const ChatPanel = ({ token, currentUser, filters }: ChatPanelProps) => {
       >
         <div className="flex items-center justify-between border-b border-vgsgray/20 px-4 py-3">
           <span className="text-sm font-semibold text-vgsblack">Contacts</span>
-          <span className="text-xs text-vgsgray tabular-nums">
-            {contacts.length}
-          </span>
+          {!isLoadingContacts && (
+            <span className="text-xs text-vgsgray tabular-nums">
+              {contacts.length}
+            </span>
+          )}
         </div>
-        <motion.div
-          className="flex-1 overflow-y-auto"
-          variants={contactListVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          {contacts.map((c) => (
-            <ContactListItem
-              key={c.id}
-              contact={c}
-              isSelected={selectedContact?.id === c.id}
-              onClick={() => setSelectedContact(c)}
-            />
-          ))}
-        </motion.div>
+        <div className="flex-1 overflow-y-auto">
+          <SkeletonSwap
+            loading={isLoadingContacts || isRefilteringContacts}
+            skeleton={<ContactsSkeleton instant={isRefilteringContacts} />}
+          >
+            {contacts.map((c) => (
+              <ContactListItem
+                key={c.id}
+                contact={c}
+                isSelected={selectedContact?.id === c.id}
+                onClick={() => setSelectedContact(c)}
+              />
+            ))}
+          </SkeletonSwap>
+        </div>
       </aside>
 
       <main
@@ -119,6 +118,7 @@ const ChatPanel = ({ token, currentUser, filters }: ChatPanelProps) => {
               />
               <MessageList
                 messages={messages}
+                isLoading={isLoadingMessages}
                 currentUserId={currentUser?.user_id}
                 onPreview={(data: MediaPreviewFile) =>
                   setPreview({ isOpen: true, ...data })
@@ -164,7 +164,7 @@ const ChatPanel = ({ token, currentUser, filters }: ChatPanelProps) => {
         confirmText="Delete"
         cancelText="Cancel"
       />
-    </motion.div>
+    </div>
   );
 };
 

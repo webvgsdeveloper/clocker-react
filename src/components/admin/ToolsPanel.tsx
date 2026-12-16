@@ -18,7 +18,7 @@ const ToolsPanel = ({ token }: ToolsPanelProps) => {
   const canDeleteHistory = can("Manage History");
 
   const { data: usersData } = useQuery({
-    queryKey: ["workgroup-users"],
+    queryKey: ["workgroup-users", activeGroup?.id],
     queryFn: () => api.getUsers(token, { limit: 1000 }),
     enabled: !!token && (canExport || canDeleteHistory),
   });
@@ -29,7 +29,7 @@ const ToolsPanel = ({ token }: ToolsPanelProps) => {
     <motion.div
       key={activeGroup?.id}
       variants={staggerContainer(0.1)}
-      initial="hidden"
+      initial={false}
       animate="visible"
       className="flex flex-col gap-6 pb-16 sm:pb-0 xl:flex-row xl:flex-wrap"
     >

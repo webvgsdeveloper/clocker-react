@@ -1,6 +1,5 @@
 // src/components/events/EventCard.tsx
 import { memo } from "react";
-import { motion } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faClock,
@@ -19,7 +18,6 @@ import Button from "../common/Button";
 import Badge from "../common/Badge";
 import Image from "../common/Image";
 import api from "../../services/api";
-import { fadeInUp } from "../common/animations";
 import { formatDateTime, shortenName } from "../../utils/formatters";
 import type { IconProp } from "@fortawesome/fontawesome-svg-core";
 import type { EventRecord, Id } from "../../types";
@@ -100,7 +98,7 @@ const EventCard = memo(
     const audience = audienceMeta(event.target_type);
 
     return (
-      <motion.article variants={fadeInUp} className="h-full">
+      <article className="h-full">
         <div className="bg-vgswhite rounded-xl border border-vgsgray/20 hover:border-vgsdarkblue/30 shadow-xs transition-colors duration-200 overflow-hidden flex flex-col h-full">
           <div className="px-5 pt-4 pb-2 flex justify-between items-center gap-2 border-b border-vgsgray/10">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -303,7 +301,7 @@ const EventCard = memo(
             )}
           </div>
         </div>
-      </motion.article>
+      </article>
     );
   },
 );

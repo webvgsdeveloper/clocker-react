@@ -1,5 +1,6 @@
 // src/components/events/EventsPanel.tsx
-import { useState, useEffect, useCallback, useMemo, type FormEvent } from "react";
+import { useState, useEffect, useMemo, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import type { IconProp } from "@fortawesome/fontawesome-svg-core";
 import {
@@ -28,17 +29,14 @@ import { useEvents } from "../../contexts/EventsContext";
 import { useMeeting } from "../../contexts/MeetingContext";
 import { useNotification } from "../../contexts/NotificationContext";
 import api from "../../services/api";
-import {
-  staggerContainer,
-  fadeInUp,
-  slideInLeft,
-} from "../common/animations";
+import { useDelayedFlag } from "../../hooks/useDelayedFlag";
+import { SkeletonSwap } from "../common/Skeleton";
+import { EventsGridSkeleton } from "./EventsSkeleton";
 import type { EventRecord, Id } from "../../types";
 
-interface PaginationState {
+interface EventsPage {
+  events: EventRecord[];
   total: number;
-  page: number;
-  limit: number;
   totalPages: number;
 }
 
@@ -50,29 +48,21 @@ interface EventsQuery {
   workgroup_id?: Id;
 }
 
-const containerVariants = staggerContainer(0.08, 0.1);
+const EVENTS_PER_PAGE = 12;
+const NO_EVENTS: EventRecord[] = [];
 
 const EventsPanel = () => {
   const { user, token, activeGroup, isAdmin } = useAuth();
   const {
     pendingAttendances,
     confirmAttendance,
-    eventsRefreshKey,
     userCanCreate,
     triggerRefresh,
   } = useEvents();
   const { joinMeeting } = useMeeting();
   const { addNotification } = useNotification();
 
-  const [events, setEvents] = useState<EventRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState<PaginationState>({
-    total: 0,
-    page: 1,
-    limit: 12,
-    totalPages: 1,
-  });
-
+  const [page, setPage] = useState(1);
   const [scope, setScope] = useState("all");
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -89,53 +79,40 @@ const EventsPanel = () => {
 
   const [actionLoadingId, setActionLoadingId] = useState<Id | null>(null);
 
-  const fetchEvents = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    try {
-      const params: EventsQuery = {
-        page: pagination.page,
-        limit: pagination.limit,
-      };
+  const {
+    data,
+    isLoading,
+    isPlaceholderData,
+    error,
+    refetch,
+  } = useQuery<EventsPage>({
+    queryKey: ["events", activeGroup?.id, scope, statusFilter, page],
+    enabled: !!token,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === activeGroup?.id ? previous : undefined,
+    queryFn: async () => {
+      const params: EventsQuery = { page, limit: EVENTS_PER_PAGE };
 
       if (scope === "my_events") params.scope = "my_events";
       if (statusFilter) params.status = statusFilter;
       if (activeGroup?.id) params.workgroup_id = activeGroup.id;
 
       const res = await api.getEvents(token, params);
-      const list = Array.isArray(res.data) ? res.data : [];
-      setEvents(list);
-      const pg = res.pagination;
-      if (pg) {
-        setPagination((prev) => ({
-          ...prev,
-          total: pg.total || 0,
-          totalPages: pg.totalPages || 1,
-        }));
-      }
-    } catch (err) {
-      console.error("Error fetching events:", err);
-      addNotification("Error", (err as Error).message, "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    token,
-    pagination.page,
-    pagination.limit,
-    scope,
-    statusFilter,
-    activeGroup?.id,
-    addNotification,
-  ]);
+      return {
+        events: Array.isArray(res.data) ? res.data : [],
+        total: res.pagination?.total || 0,
+        totalPages: res.pagination?.totalPages || 1,
+      };
+    },
+  });
+  const events = data?.events ?? NO_EVENTS;
+  const isRefiltering = useDelayedFlag(isPlaceholderData);
 
   useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents, eventsRefreshKey]);
-
-  const handlePageChange = (newPage: number) => {
-    setPagination((prev) => ({ ...prev, page: newPage }));
-  };
+    if (!error) return;
+    console.error("Error fetching events:", error);
+    addNotification("Error", error.message, "error");
+  }, [error, addNotification]);
 
   const handleQuickAttendance = async (
     eventId: Id | undefined,
@@ -145,7 +122,6 @@ const EventsPanel = () => {
     setActionLoadingId(eventId);
     try {
       await confirmAttendance(eventId, attended);
-      fetchEvents();
     } finally {
       setActionLoadingId(null);
     }
@@ -159,7 +135,6 @@ const EventsPanel = () => {
       addNotification("Success", "Event deleted successfully", "success", true);
       setDeleteEventTarget(null);
       triggerRefresh();
-      fetchEvents();
     } catch (err) {
       console.error("Error deleting event:", err);
       addNotification("Error", (err as Error).message, "error", true);
@@ -203,7 +178,7 @@ const EventsPanel = () => {
     <Button
       onClick={() => {
         setScope(value);
-        setPagination((p) => ({ ...p, page: 1 }));
+        setPage(1);
       }}
       variant="transparent"
       className={`relative px-3.5 py-1.5 rounded-md transition-colors flex items-center gap-2 text-xs font-semibold z-10 ${
@@ -226,12 +201,7 @@ const EventsPanel = () => {
   );
 
   return (
-    <motion.main
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-      className="space-y-6"
-    >
+    <main className="space-y-6">
       <AnimatePresence>
         {pendingAttendances.length > 0 && (
           <PendingAttendanceBanner
@@ -242,15 +212,12 @@ const EventsPanel = () => {
         )}
       </AnimatePresence>
 
-      <motion.header
-        variants={slideInLeft}
-        className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-vgswhite p-4 rounded-xl border border-vgsgray/20 shadow-xs"
-      >
+      <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-vgswhite p-4 rounded-xl border border-vgsgray/20 shadow-xs">
         <div className="flex items-center gap-2.5">
           <FontAwesomeIcon icon={faCalendarDays} className="text-vgsred" />
           <SectionTitle>Events &amp; activities</SectionTitle>
           <Button
-            onClick={fetchEvents}
+            onClick={() => refetch()}
             variant="transparent"
             animation="pop"
             icon={faRotateRight}
@@ -269,7 +236,7 @@ const EventsPanel = () => {
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
-              setPagination((p) => ({ ...p, page: 1 }));
+              setPage(1);
             }}
             className="px-3 py-2 text-xs bg-vgswhite text-vgsblack border border-vgsgray/30 rounded-lg outline-none font-medium focus:border-vgsdarkblue focus:ring-1 focus:ring-vgsdarkblue/20 cursor-pointer h-9"
           >
@@ -318,15 +285,19 @@ const EventsPanel = () => {
             </Button>
           )}
         </div>
-      </motion.header>
+      </header>
 
-      <motion.section variants={fadeInUp} className="w-full">
-        {loading ? (
-          <div className="text-center py-20 text-vgsgray">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-vgsred mx-auto mb-3" />
-            <p className="text-sm">Loading activities and events...</p>
-          </div>
-        ) : filteredEvents.length === 0 ? (
+      <SkeletonSwap
+        className="w-full"
+        loading={isLoading || isRefiltering}
+        skeleton={
+          <EventsGridSkeleton
+            count={filteredEvents.length}
+            instant={isRefiltering}
+          />
+        }
+      >
+        {filteredEvents.length === 0 ? (
           <Card className="text-center py-16">
             <FontAwesomeIcon
               icon={faCalendarDays}
@@ -355,12 +326,7 @@ const EventsPanel = () => {
             )}
           </Card>
         ) : (
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredEvents.map((event) => (
               <EventCard
                 key={event.id}
@@ -378,16 +344,16 @@ const EventsPanel = () => {
                 onQuickAttendance={handleQuickAttendance}
               />
             ))}
-          </motion.div>
+          </div>
         )}
-      </motion.section>
+      </SkeletonSwap>
 
-      {pagination.totalPages > 1 && (
+      {data && data.totalPages > 1 && (
         <Pagination
-          currentPage={pagination.page}
-          totalPages={pagination.totalPages}
-          onPageChange={handlePageChange}
-          totalRecords={pagination.total}
+          currentPage={page}
+          totalPages={data.totalPages}
+          onPageChange={setPage}
+          totalRecords={data.total}
           currentCount={filteredEvents.length}
           unit="events"
         />
@@ -400,10 +366,7 @@ const EventsPanel = () => {
           setIsFormOpen(false);
           setEditingEvent(null);
         }}
-        onSuccess={() => {
-          triggerRefresh();
-          fetchEvents();
-        }}
+        onSuccess={triggerRefresh}
         initialData={editingEvent}
         activeGroupId={activeGroup?.id}
         activeGroupName={activeGroup?.name}
@@ -439,7 +402,7 @@ const EventsPanel = () => {
         onClose={() => setIsJoinCodeModalOpen(false)}
         onSubmit={handleJoinWithCode}
       />
-    </motion.main>
+    </main>
   );
 };
 

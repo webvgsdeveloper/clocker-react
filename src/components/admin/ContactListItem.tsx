@@ -1,13 +1,11 @@
 // src/components/admin/ContactListItem.tsx
 import { memo } from "react";
-import { motion } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faVolumeMute } from "@fortawesome/free-solid-svg-icons";
 import api from "../../services/api";
 import Image from "../common/Image";
 import { shortenName } from "../../utils/formatters";
 import { STATUS_CONFIG } from "../layout/statusConfig";
-import { listItemVariants } from "../common/animations";
 import type { ChatContactRow } from "../../types";
 
 // Presence dot reuses StatusBadge's color source so states stay consistent.
@@ -34,9 +32,8 @@ const ContactListItem = memo(
   ({ contact, isSelected, onClick }: ContactListItemProps) => {
     const unread = (contact.unread_count ?? 0) > 0;
     return (
-      <motion.button
+      <button
         type="button"
-        variants={listItemVariants}
         onClick={onClick}
         className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${
           isSelected
@@ -89,7 +86,7 @@ const ContactListItem = memo(
             {contact.unread_count}
           </span>
         )}
-      </motion.button>
+      </button>
     );
   },
 );

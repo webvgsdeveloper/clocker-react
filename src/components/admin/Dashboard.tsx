@@ -10,7 +10,6 @@ import {
   faComments,
   faBell,
   faChartLine,
-  faCircleNotch,
   faBusinessTime,
   faCalendarDays,
   faScrewdriverWrench,
@@ -20,11 +19,15 @@ import type { AdminStatusUser } from "../../types";
 import Sidebar from "../layout/Sidebar";
 import TopBar from "../layout/TopBar";
 import { MyStatusProvider } from "../../contexts/MyStatusContext";
-import { usePersistentState } from "../../hooks/usePersistentState";
-import Badge from "../common/Badge";
+import {
+  SIDEBAR_STORAGE_KEY,
+  usePersistentState,
+} from "../../hooks/usePersistentState";
 import Button from "../common/Button";
 import Pagination from "../common/Pagination";
+import PaginationSkeleton from "../common/PaginationSkeleton";
 import { fadeInUp } from "../common/animations";
+import TabSkeleton from "./TabSkeleton";
 
 const StatusManager = lazy(() => import("../dashboard/StatusManager"));
 const MyAttendance = lazy(() => import("../dashboard/MyAttendance"));
@@ -38,19 +41,6 @@ const ReportsPanel = lazy(() => import("./ReportsPanel"));
 const ToolsPanel = lazy(() => import("./ToolsPanel"));
 const EventsPanel = lazy(() => import("../events/EventsPanel"));
 const FilterBar = lazy(() => import("./FilterBar"));
-
-const TabLoader = () => (
-  <div className="flex items-center justify-center py-12 text-vgsgray">
-    <Badge
-        variant="blue"
-        size="lg"
-        icon={faCircleNotch}
-        className="relative z-10 [&>svg]:animate-spin px-5 py-2 border border-vgsdarkblue/10"
-      >
-        Loading
-      </Badge>
-  </div>
-);
 
 const ALL_TABS: DashboardTab[] = [
   {
@@ -119,14 +109,13 @@ const ALL_TABS: DashboardTab[] = [
   },
 ];
 
-const SIDEBAR_STORAGE_KEY = "clocker.sidebarCollapsed";
-
 const AdminDashboard = () => {
   const {
     user,
     token,
     users,
-    loading,
+    isLoading,
+    isRefiltering,
     showUserForm,
     setShowUserForm,
     editingUser,
@@ -214,13 +203,13 @@ const AdminDashboard = () => {
             onMenuClick={() => setMobileMenuOpen(true)}
           />
           <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
-        <Suspense fallback={<TabLoader />}>
-          <motion.div
-            key={activeTab}
-            initial="hidden"
-            animate="visible"
-            variants={fadeInUp}
-          >
+        <motion.div
+          key={activeTab}
+          initial="hidden"
+          animate="visible"
+          variants={fadeInUp}
+        >
+          <Suspense fallback={<TabSkeleton tab={currentTab} />}>
             {needsFilterBar && (
               <FilterBar
                 filters={filters}
@@ -232,20 +221,16 @@ const AdminDashboard = () => {
             <section role="tabpanel">
               {activeTab === "my_status" && <StatusManager />}
 
-              {activeTab === "status" &&
-                (loading ? (
-                  <div className="text-center py-12 text-vgsgray">
-                    Synchronizing...
-                  </div>
-                ) : (
-                  <StatusGrid
-                    users={users as AdminStatusUser[]}
-                    lastUpdate={lastUpdate}
-                    currentPage={currentPage}
-                    sorting={sorting}
-                    onSort={handleSort}
-                  />
-                ))}
+              {activeTab === "status" && (
+                <StatusGrid
+                  users={users as AdminStatusUser[]}
+                  isLoading={isLoading}
+                  isRefiltering={isRefiltering}
+                  lastUpdate={lastUpdate}
+                  sorting={sorting}
+                  onSort={handleSort}
+                />
+              )}
               {activeTab === "my_attendance" && <MyAttendance token={token} />}
               {activeTab === "users" && (
                 <div>
@@ -265,19 +250,15 @@ const AdminDashboard = () => {
                       New User
                     </Button>
                   </header>
-                  {loading ? (
-                    <div className="text-center py-12 text-vgsgray">
-                      Loading directory...
-                    </div>
-                  ) : (
-                    <UserTable
-                      users={users}
-                      onDelete={handleDeleteUser}
-                      onEdit={handleEditUser}
-                      sorting={sorting}
-                      onSort={handleSort}
-                    />
-                  )}
+                  <UserTable
+                    users={users}
+                    isLoading={isLoading}
+                    isRefiltering={isRefiltering}
+                    onDelete={handleDeleteUser}
+                    onEdit={handleEditUser}
+                    sorting={sorting}
+                    onSort={handleSort}
+                  />
                 </div>
               )}
               {activeTab === "history" && <HistoryPanel token={token} />}
@@ -297,18 +278,22 @@ const AdminDashboard = () => {
             </section>
             {needsPagination && (
               <footer className="mt-6">
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={meta.total_pages || 1}
-                  onPageChange={setCurrentPage}
-                  totalRecords={meta.total_records}
-                  currentCount={users.length}
-                  unit="users"
-                />
+                {isLoading ? (
+                  <PaginationSkeleton />
+                ) : (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={meta.total_pages || 1}
+                    onPageChange={setCurrentPage}
+                    totalRecords={meta.total_records}
+                    currentCount={users.length}
+                    unit="users"
+                  />
+                )}
               </footer>
             )}
-          </motion.div>
-        </Suspense>
+          </Suspense>
+        </motion.div>
         {showUserForm && (
           <Suspense fallback={null}>
             <div className="fixed inset-0 z-50 overflow-y-auto">

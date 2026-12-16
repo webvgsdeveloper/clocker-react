@@ -8,6 +8,7 @@ import {
   useMemo,
 } from "react";
 import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./AuthContext";
 import { useNotification } from "./NotificationContext";
 import api from "../services/api";
@@ -38,14 +39,13 @@ export interface EventsContextValue {
   loadingPending: boolean;
   activePromptEvent: EventPromptPayload | null;
   isPromptOpen: boolean;
-  eventsRefreshKey: number;
   userCanCreate: boolean;
   canCreateEvents: typeof canCreateEvents;
   fetchPendingAttendances: () => Promise<void>;
   confirmAttendance: (eventId: Id, attended: boolean) => Promise<AttendanceResult>;
   openPrompt: (event: EventPromptPayload) => void;
   closePrompt: () => void;
-  triggerRefresh: () => void;
+  triggerRefresh: () => Promise<void>;
 }
 
 const EventsContext = createContext<EventsContextValue | null>(null);
@@ -90,11 +90,16 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
   const [activePromptEvent, setActivePromptEvent] =
     useState<EventPromptPayload | null>(null);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
-  const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
+  const queryClient = useQueryClient();
 
   const userCanCreate = useMemo(() => {
     return canCreateEvents(user, activeGroup?.id);
   }, [user, activeGroup?.id]);
+
+  const triggerRefresh = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["events"] }),
+    [queryClient],
+  );
 
   const fetchPendingAttendances = useCallback(async () => {
     if (!token) return;
@@ -150,7 +155,7 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
           "success",
           true,
         );
-        setEventsRefreshKey((k) => k + 1);
+        triggerRefresh();
         return { success: true };
       } catch (err) {
         console.error("[EventsContext] Attendance confirmation error:", err);
@@ -158,7 +163,7 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
         return { success: false, error: (err as Error).message };
       }
     },
-    [token, activePromptEvent, addNotification],
+    [token, activePromptEvent, addNotification, triggerRefresh],
   );
 
   const openPrompt = useCallback((event: EventPromptPayload) => {
@@ -169,10 +174,6 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
   const closePrompt = useCallback(() => {
     setIsPromptOpen(false);
     setActivePromptEvent(null);
-  }, []);
-
-  const triggerRefresh = useCallback(() => {
-    setEventsRefreshKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
@@ -213,7 +214,7 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
         "info",
         true,
       );
-      setEventsRefreshKey((k) => k + 1);
+      triggerRefresh();
     };
 
     const handleEventUpdated = (event: EventPromptPayload) => {
@@ -224,7 +225,7 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
         "info",
         true,
       );
-      setEventsRefreshKey((k) => k + 1);
+      triggerRefresh();
     };
 
     const handleEventDeleted = (data: EventPromptPayload) => {
@@ -241,12 +242,12 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
         "warning",
         true,
       );
-      setEventsRefreshKey((k) => k + 1);
+      triggerRefresh();
     };
 
     const handleAttendanceUpdated = (data: unknown) => {
       console.log("[EventsContext] Received event_attendance_updated:", data);
-      setEventsRefreshKey((k) => k + 1);
+      triggerRefresh();
     };
 
     socket.on("event_attendance_prompt", handleAttendancePrompt);
@@ -262,7 +263,7 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
       socket.off("event_deleted", handleEventDeleted);
       socket.off("event_attendance_updated", handleAttendanceUpdated);
     };
-  }, [socket, user?.user_id, addNotification]);
+  }, [socket, user?.user_id, addNotification, triggerRefresh]);
 
   const value = useMemo<EventsContextValue>(
     () => ({
@@ -270,7 +271,6 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
       loadingPending,
       activePromptEvent,
       isPromptOpen,
-      eventsRefreshKey,
       userCanCreate,
       canCreateEvents,
       fetchPendingAttendances,
@@ -284,7 +284,6 @@ export const EventsProvider = ({ children }: { children: ReactNode }) => {
       loadingPending,
       activePromptEvent,
       isPromptOpen,
-      eventsRefreshKey,
       userCanCreate,
       fetchPendingAttendances,
       confirmAttendance,

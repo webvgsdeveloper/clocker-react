@@ -3,6 +3,7 @@ import { useMyStatus } from "../../contexts/MyStatusContext";
 import { useElapsedTime } from "../../hooks/useElapsedTime";
 import { getStatusConfig, isLiveStatus } from "./statusConfig";
 import LiveDot from "../common/LiveDot";
+import Skeleton, { SkeletonGroup } from "../common/Skeleton";
 
 interface SidebarStatusProps {
   compact?: boolean;
@@ -10,9 +11,18 @@ interface SidebarStatusProps {
 }
 
 const SidebarStatus = ({ compact, onClick }: SidebarStatusProps) => {
-  const { status, lastUpdate, isLoaded } = useMyStatus();
+  const { status, lastUpdate, isLoaded, isLoading } = useMyStatus();
   const elapsed = useElapsedTime(lastUpdate);
 
+  if (isLoading) {
+    return (
+      <SkeletonGroup>
+        <Skeleton
+          className={`rounded-lg ${compact ? "mx-auto h-9 w-9" : "h-11.5 w-full"}`}
+        />
+      </SkeletonGroup>
+    );
+  }
   if (!isLoaded) return null;
 
   const config = getStatusConfig(status);

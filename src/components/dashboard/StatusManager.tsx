@@ -1,19 +1,18 @@
 // src/components/dashboard/StatusManager.tsx
 import { useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import type { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMyStatus } from "../../contexts/MyStatusContext";
 import CurrentStatus from "./CurrentStatus";
 import StatusButtons from "./StatusButtons";
+import { CurrentStatusSkeleton } from "./StatusManagerSkeleton";
 import UserTimelineModal from "./UserTimelineModal";
 import Card from "../common/Card";
 import ConfirmationBox from "../common/ConfirmationBox";
+import { SkeletonSwap } from "../common/Skeleton";
 import { getStatusConfig } from "../layout/statusConfig";
-import { staggerContainer, fadeInUp, STAGGER } from "../common/animations";
-
-const managerContainer = staggerContainer(STAGGER);
 
 interface ConfirmModalState {
   isOpen: boolean;
@@ -57,7 +56,8 @@ const buildConfirmation = (status: string): ConfirmModalState => {
 
 const StatusManager = () => {
   const { user, token, can } = useAuth();
-  const { status, lastUpdate, isUpdating, changeStatus } = useMyStatus();
+  const { status, lastUpdate, isLoading, isUpdating, changeStatus } =
+    useMyStatus();
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const canViewHistory = can("Update Status");
 
@@ -90,14 +90,9 @@ const StatusManager = () => {
   };
 
   return (
-    <motion.div
-      className="flex flex-col gap-6"
-      initial="hidden"
-      animate="visible"
-      variants={managerContainer}
-    >
-      <motion.div variants={fadeInUp}>
-        <Card>
+    <div className="flex flex-col gap-6">
+      <Card>
+        <SkeletonSwap loading={isLoading} skeleton={<CurrentStatusSkeleton />}>
           <CurrentStatus
             status={status}
             lastUpdate={lastUpdate}
@@ -108,17 +103,15 @@ const StatusManager = () => {
             }
             isHistoryOpen={isHistoryOpen}
           />
-        </Card>
-      </motion.div>
-      <motion.div variants={fadeInUp}>
-        <Card>
-          <StatusButtons
-            currentStatus={status}
-            onStatusChange={handleSelect}
-            loading={isUpdating}
-          />
-        </Card>
-      </motion.div>
+        </SkeletonSwap>
+      </Card>
+      <Card>
+        <StatusButtons
+          currentStatus={status}
+          onStatusChange={handleSelect}
+          loading={isUpdating}
+        />
+      </Card>
       <ConfirmationBox
         isOpen={confirmModal.isOpen}
         title={confirmModal.title}
@@ -147,7 +140,7 @@ const StatusManager = () => {
         </AnimatePresence>,
         document.body,
       )}
-    </motion.div>
+    </div>
   );
 };
 

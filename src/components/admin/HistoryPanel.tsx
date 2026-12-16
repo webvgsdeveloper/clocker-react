@@ -1,18 +1,18 @@
 // components/admin/HistoryPanel.tsx
 import { useState, useEffect, useCallback, memo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
 import api from "../../services/api";
 import { formatDuration, formatDateTime, shortenName } from "../../utils/formatters";
 import { STATUS_CONFIG } from "../layout/statusConfig";
 import FilterBar, { type AdminFilterState } from "./FilterBar";
 import StatusBadge from "../common/StatusBadge";
 import Pagination from "../common/Pagination";
-import { useNotification } from "../../contexts/NotificationContext";
-import { staggerContainer, historyRowVariants } from "../common/animations";
+import PaginationSkeleton from "../common/PaginationSkeleton";
+import { SkeletonSwap } from "../common/Skeleton";
+import HistorySkeleton from "./HistorySkeleton";
+import { useAuth } from "../../contexts/AuthContext";
+import { useDelayedFlag } from "../../hooks/useDelayedFlag";
 import type { Id } from "../../types";
-
-const containerVariants = staggerContainer(0.08);
 
 interface HistoryRecord {
   history_id?: Id;
@@ -52,11 +52,7 @@ const HistoryTimelineItem = memo(
   ({ record, isLast }: HistoryTimelineItemProps) => {
     const config = statusConfigFor(record.status);
     return (
-      <motion.li
-        variants={historyRowVariants}
-        layout
-        className="relative flex gap-4 border-b border-vgsgray/40 py-4 first:pt-0 last:border-b-0 last:pb-0"
-      >
+      <li className="relative flex gap-4 border-b border-vgsgray/40 py-4 first:pt-0 last:border-b-0 last:pb-0">
         <div className="flex flex-col items-center">
           <span
             className={`mt-1 h-3 w-3 shrink-0 rounded-full border ${config.classes}`}
@@ -97,7 +93,7 @@ const HistoryTimelineItem = memo(
             )}
           </div>
         </div>
-      </motion.li>
+      </li>
     );
   },
 );
@@ -105,12 +101,9 @@ const HistoryTimelineItem = memo(
 HistoryTimelineItem.displayName = "HistoryTimelineItem";
 
 const EmptyHistoryState = () => (
-  <motion.div
-    variants={historyRowVariants}
-    className="rounded-xl border-2 border-dashed border-vgsgray/40 bg-vgsgray/10 py-16 text-center text-vgsblack/60"
-  >
+  <div className="rounded-xl border-2 border-dashed border-vgsgray/40 bg-vgsgray/10 py-16 text-center text-vgsblack/60">
     No records found
-  </motion.div>
+  </div>
 );
 
 interface HistoryPanelProps {
@@ -126,7 +119,7 @@ const emptyFilters = (): AdminFilterState => ({
 });
 
 const HistoryPanel = ({ token }: HistoryPanelProps) => {
-  const { showLoading, hideLoading } = useNotification();
+  const { activeGroup } = useAuth();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState<AdminFilterState>(emptyFilters);
@@ -154,10 +147,13 @@ const HistoryPanel = ({ token }: HistoryPanelProps) => {
 
   const {
     data: historyData,
-    isFetching: loading,
+    isLoading,
+    isPlaceholderData,
   } = useQuery<HistoryData>({
-    queryKey: ["history", debouncedFilters, currentPage],
+    queryKey: ["history", activeGroup?.id, debouncedFilters, currentPage],
     enabled: !!token,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === activeGroup?.id ? previous : undefined,
     queryFn: async () => {
       const fechaInicio = debouncedFilters.fechaInicio;
       const fechaFin = debouncedFilters.fechaFin;
@@ -210,15 +206,7 @@ const HistoryPanel = ({ token }: HistoryPanelProps) => {
   const history = historyData?.history ?? [];
   const meta = historyData?.meta ?? EMPTY_META;
 
-  // Drive the global loader overlay from the query's fetching state.
-  useEffect(() => {
-    const loaderId = "fetch-history";
-    if (loading) {
-      showLoading(loaderId, "History", "Searching records...");
-    } else {
-      hideLoading(loaderId);
-    }
-  }, [loading, showLoading, hideLoading]);
+  const isRefiltering = useDelayedFlag(isPlaceholderData);
 
   return (
     <section className="space-y-6">
@@ -231,37 +219,33 @@ const HistoryPanel = ({ token }: HistoryPanelProps) => {
       />
 
       <main className="min-h-125">
-        {loading ? (
-          <div className="py-12 text-center text-sm text-vgsblack/50">
-            Fetching history records...
-          </div>
-        ) : (
-          <div className="flex flex-col space-y-4">
-            <AnimatePresence mode="wait">
-              {history.length > 0 ? (
-                <motion.ol
-                  key={`${JSON.stringify(debouncedFilters)}-${currentPage}`}
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  className="rounded-xl border border-vgsgray/30 bg-vgswhite p-5 shadow-xs"
-                >
-                  {history.map((record, index) => (
-                    <HistoryTimelineItem
-                      key={record.history_id}
-                      record={record}
-                      isLast={index === history.length - 1}
-                    />
-                  ))}
-                </motion.ol>
-              ) : (
-                <EmptyHistoryState key="empty" />
-              )}
-            </AnimatePresence>
+        <div className="flex flex-col space-y-4">
+          <SkeletonSwap
+            loading={isLoading || isRefiltering}
+            skeleton={
+              <HistorySkeleton count={history.length} instant={isRefiltering} />
+            }
+          >
+            {history.length > 0 ? (
+              <ol className="rounded-xl border border-vgsgray/30 bg-vgswhite p-5 shadow-xs">
+                {history.map((record, index) => (
+                  <HistoryTimelineItem
+                    key={record.history_id}
+                    record={record}
+                    isLast={index === history.length - 1}
+                  />
+                ))}
+              </ol>
+            ) : (
+              <EmptyHistoryState />
+            )}
+          </SkeletonSwap>
 
-            {history.length > 0 && (
-              <footer className="pt-4">
+          {(isLoading || history.length > 0) && (
+            <footer className="pt-4">
+              {isLoading ? (
+                <PaginationSkeleton />
+              ) : (
                 <Pagination
                   currentPage={currentPage}
                   totalPages={meta.total_pages || 1}
@@ -270,10 +254,10 @@ const HistoryPanel = ({ token }: HistoryPanelProps) => {
                   currentCount={history.length}
                   unit="records"
                 />
-              </footer>
-            )}
-          </div>
-        )}
+              )}
+            </footer>
+          )}
+        </div>
       </main>
     </section>
   );
