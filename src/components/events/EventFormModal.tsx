@@ -24,6 +24,7 @@ import Button from "../common/Button";
 import Badge from "../common/Badge";
 import Input from "../common/Input";
 import Image from "../common/Image";
+import Skeleton, { SkeletonGroup, SkeletonText } from "../common/Skeleton";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotification } from "../../contexts/NotificationContext";
@@ -103,7 +104,12 @@ const EventFormFields = memo(
             placeholder="e.g. Team training"
           />
         </div>
-        <div className="md:col-span-2">
+        <div className="relative md:col-span-2">
+          {loadingTypes && (
+            <SkeletonGroup className="pointer-events-none absolute bottom-3 left-10 z-10">
+              <SkeletonText className="h-4.5 w-32" />
+            </SkeletonGroup>
+          )}
           <Input
             required
             type="select"
@@ -114,7 +120,7 @@ const EventFormFields = memo(
             disabled={loadingTypes}
           >
             {loadingTypes ? (
-              <option value="">Loading event types...</option>
+              <option value="" aria-label="Loading" />
             ) : (
               types.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -297,9 +303,14 @@ const EventAudienceSelector = memo(
 
             <div className="max-h-40 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
               {loadingUsers ? (
-                <p className="text-xs text-vgsgray py-3 text-center">
-                  Loading coworkers list...
-                </p>
+                <SkeletonGroup className="space-y-1">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <div key={i} className="flex items-center gap-2.5 p-2">
+                      <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
+                      <SkeletonText className="h-4 w-32" />
+                    </div>
+                  ))}
+                </SkeletonGroup>
               ) : filteredUsers.length === 0 ? (
                 <p className="text-xs text-vgsgray py-3 text-center">
                   No coworkers found

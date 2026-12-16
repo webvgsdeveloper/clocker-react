@@ -17,6 +17,7 @@ export interface MyStatusContextValue {
   status: string;
   lastUpdate: string | null;
   isLoaded: boolean;
+  isLoading: boolean;
   isUpdating: boolean;
   changeStatus: (newStatus: string) => Promise<boolean>;
 }
@@ -41,6 +42,7 @@ export const MyStatusProvider = ({ children }: { children: ReactNode }) => {
   const [status, setStatus] = useState("offline");
   const [lastUpdate, setLastUpdate] = useState<string | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isSettled, setIsSettled] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const canUpdate = can("Update Status");
 
@@ -59,6 +61,8 @@ export const MyStatusProvider = ({ children }: { children: ReactNode }) => {
         setIsLoaded(true);
       } catch (error) {
         console.error("Error loading status:", error);
+      } finally {
+        if (!cancelled) setIsSettled(true);
       }
     };
 
@@ -114,8 +118,23 @@ export const MyStatusProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const value = useMemo<MyStatusContextValue>(
-    () => ({ status, lastUpdate, isLoaded, isUpdating, changeStatus }),
-    [status, lastUpdate, isLoaded, isUpdating, changeStatus],
+    () => ({
+      status,
+      lastUpdate,
+      isLoaded,
+      isLoading: canUpdate && !isSettled,
+      isUpdating,
+      changeStatus,
+    }),
+    [
+      status,
+      lastUpdate,
+      isLoaded,
+      canUpdate,
+      isSettled,
+      isUpdating,
+      changeStatus,
+    ],
   );
 
   return (

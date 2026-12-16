@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+export const SIDEBAR_STORAGE_KEY = "clocker.sidebarCollapsed";
+
 // useState that survives reloads through localStorage.
 export const usePersistentState = <T>(
   key: string,

@@ -1,5 +1,6 @@
 // src/components/events/EventDetailModal.tsx
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import {
   faXmark,
@@ -24,6 +25,8 @@ import { useEvents } from "../../contexts/EventsContext";
 import { useMeeting } from "../../contexts/MeetingContext";
 import { formatDateTime, shortenName } from "../../utils/formatters";
 import { popIn } from "../common/animations";
+import { SkeletonSwap } from "../common/Skeleton";
+import { EventDetailSkeleton } from "./EventsSkeleton";
 import type { Id } from "../../types";
 
 const backdropVariants: Variants = {
@@ -83,11 +86,9 @@ const EventDetailModal = ({
   isAdminOrOrganizer = false,
 }: EventDetailModalProps) => {
   const { addNotification } = useNotification();
-  const { confirmAttendance, eventsRefreshKey, triggerRefresh } = useEvents();
+  const { confirmAttendance, triggerRefresh } = useEvents();
   const { joinMeeting } = useMeeting();
 
-  const [loading, setLoading] = useState(true);
-  const [eventData, setEventData] = useState<EventDetail | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [copiedCode, setCopiedCode] = useState(false);
@@ -97,40 +98,27 @@ const EventDetailModal = ({
   const [savingBulk, setSavingBulk] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
-  const fetchDetail = useCallback(async () => {
-    if (!token || !eventId) return;
-    setLoading(true);
-    try {
+  const {
+    data: eventData,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<EventDetail>({
+    queryKey: ["events", "detail", eventId],
+    enabled: !!token && !!isOpen && !!eventId,
+    queryFn: async () => {
       const res = await api.getEventById(token, eventId);
-      if (res?.data) {
-        // Detail endpoint returns richer fields (participants, stats) than EventRecord.
-        setEventData(res.data as EventDetail);
-        setEditingAttendance({});
-        setHasChanges(false);
-      } else {
-        addNotification("Error", "Could not load event details", "error");
-      }
-    } catch (err) {
-      console.error("Error fetching event detail:", err);
-      addNotification("Error", (err as Error).message, "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [token, eventId, addNotification]);
+      if (!res?.data) throw new Error("Could not load event details");
+      // Detail endpoint returns richer fields (participants, stats) than EventRecord.
+      return res.data as EventDetail;
+    },
+  });
 
   useEffect(() => {
-    if (isOpen && eventId) {
-      fetchDetail();
-    }
-  }, [isOpen, eventId, fetchDetail, eventsRefreshKey]);
-
-  const handleSelfConfirm = async (attended: boolean) => {
-    const res = await confirmAttendance(eventId, attended);
-    if (res?.success) {
-      fetchDetail();
-      triggerRefresh?.();
-    }
-  };
+    if (!error) return;
+    console.error("Error fetching event detail:", error);
+    addNotification("Error", error.message, "error");
+  }, [error, addNotification]);
 
   const handleToggleUserAttendance = (userId: Id, attended: boolean) => {
     setEditingAttendance((prev) => ({ ...prev, [userId]: attended }));
@@ -156,10 +144,10 @@ const EventDetailModal = ({
         "success",
         true
       );
+      // Edits stay on screen until the saved values replace them.
+      await triggerRefresh();
       setEditingAttendance({});
       setHasChanges(false);
-      fetchDetail();
-      triggerRefresh?.();
     } catch (err) {
       console.error("Error bulk updating attendance:", err);
       addNotification("Error", (err as Error).message, "error", true);
@@ -260,7 +248,7 @@ const EventDetailModal = ({
                 variant="transparent"
                 animation="pop"
                 icon={faRotateRight}
-                onClick={fetchDetail}
+                onClick={() => refetch()}
                 className="text-vgswhite/70 hover:text-vgswhite p-1.5"
                 title="Refresh information"
               />
@@ -275,14 +263,9 @@ const EventDetailModal = ({
             </div>
           </div>
 
-          <div className="p-6 overflow-y-auto space-y-6">
-            {loading ? (
-              <div className="py-16 text-center text-vgsgray">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-vgsred mx-auto mb-3" />
-                Loading event details...
-              </div>
-            ) : (
-              <>
+          <div className="p-6 overflow-y-auto">
+            <SkeletonSwap loading={isLoading} skeleton={<EventDetailSkeleton />}>
+              <div className="space-y-6">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="bg-vgsgray/5 border border-vgsgray/20 rounded-xl p-3 text-center">
                     <span className="text-[10px] font-semibold text-vgsgray block">
@@ -415,7 +398,7 @@ const EventDetailModal = ({
                           size="xs"
                           icon={faCheck}
                           animation="grow"
-                          onClick={() => handleSelfConfirm(true)}
+                          onClick={() => confirmAttendance(eventId, true)}
                         >
                           Yes, I attended
                         </Button>
@@ -424,7 +407,7 @@ const EventDetailModal = ({
                           size="xs"
                           icon={faXmark}
                           animation="shrink"
-                          onClick={() => handleSelfConfirm(false)}
+                          onClick={() => confirmAttendance(eventId, false)}
                           className="hover:text-vgsred"
                         >
                           I did not attend
@@ -607,8 +590,8 @@ const EventDetailModal = ({
                     )}
                   </div>
                 </div>
-              </>
-            )}
+              </div>
+            </SkeletonSwap>
           </div>
 
           <div className="bg-vgsgray/5 px-6 py-3 border-t border-vgsgray/20 flex justify-between items-center shrink-0">

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotification } from "../contexts/NotificationContext";
+import { useDelayedFlag } from "./useDelayedFlag";
 import type { ChatListFilters } from "../services/api";
 import type { ChatContactRow, ChatMessageRow, Id, User } from "../types";
 
@@ -26,7 +27,8 @@ export const useChatThread = (
   currentUser: User | null | undefined,
   filters: ChatListFilters,
 ) => {
-  const { socket } = useAuth();
+  const { socket, activeGroup } = useAuth();
+  const groupId = activeGroup?.id;
   const { addNotification, updateMutedUsers } = useNotification();
   const queryClient = useQueryClient();
 
@@ -40,18 +42,27 @@ export const useChatThread = (
     queryClient.invalidateQueries({ queryKey: ["chat", "contacts"] });
   }, [queryClient]);
 
-  const { data: contactsData } = useQuery<ChatContactRow[]>({
-    queryKey: ["chat", "contacts", filters],
+  const {
+    data: contactsData,
+    isLoading: isLoadingContacts,
+    isPlaceholderData,
+  } = useQuery<ChatContactRow[]>({
+    queryKey: ["chat", "contacts", groupId, filters],
     enabled: !!token,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === groupId ? previous : undefined,
     queryFn: async () => {
       const res = await api.getChatList(token, filters);
       return res.contacts || [];
     },
   });
   const contacts = useMemo(() => contactsData ?? [], [contactsData]);
+  const isRefilteringContacts = useDelayedFlag(isPlaceholderData);
 
-  const { data: messagesData } = useQuery<ChatMessageRow[]>({
-    queryKey: ["chat", "messages", selectedContactId],
+  const { data: messagesData, isLoading: isLoadingMessages } = useQuery<
+    ChatMessageRow[]
+  >({
+    queryKey: ["chat", "messages", groupId, selectedContactId],
     enabled: !!token && selectedContactId != null,
     queryFn: async () => {
       const res = await api.getMessages(token, selectedContactId as Id);
@@ -84,7 +95,7 @@ export const useChatThread = (
 
       if (isFromSelected) {
         queryClient.setQueryData<ChatMessageRow[]>(
-          ["chat", "messages", selectedContactId],
+          ["chat", "messages", groupId, selectedContactId],
           (prev) => [...(prev ?? []), msg],
         );
       } else if (msgSenderId !== currentUserId && msgSenderId !== 0) {
@@ -105,6 +116,7 @@ export const useChatThread = (
     };
   }, [
     socket,
+    groupId,
     selectedContactId,
     currentUser,
     addNotification,
@@ -155,9 +167,12 @@ export const useChatThread = (
 
   return {
     contacts,
+    isLoadingContacts,
+    isRefilteringContacts,
     selectedContact,
     setSelectedContact,
     messages,
+    isLoadingMessages,
     scrollRef,
     sendMessage,
     toggleMute,

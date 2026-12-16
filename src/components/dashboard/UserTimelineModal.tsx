@@ -4,7 +4,6 @@ import {
   useEffect,
   useMemo,
   memo,
-  Suspense,
   type PointerEvent,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -30,6 +29,9 @@ import Input from "../common/Input";
 import { useAuth } from "../../contexts/AuthContext";
 import api from "../../services/api";
 import { modalSidePanel } from "../common/animations";
+import { SkeletonSwap } from "../common/Skeleton";
+import { useDelayedFlag } from "../../hooks/useDelayedFlag";
+import TimelineSkeleton from "./TimelineSkeleton";
 import type { HistoryRecord } from "../../types";
 
 type DateLike = string | number | Date | null | undefined;
@@ -131,19 +133,24 @@ const UserTimelineModal = ({
   const {
     data: history = EMPTY_HISTORY,
     isLoading,
+    isPlaceholderData,
     isError,
   } = useQuery({
-    queryKey: isSelf
-      ? ["my-history", startIso, endIso, selectedStatus]
-      : [
-          "user-timeline",
-          userIdentifier,
-          activeGroup?.id,
-          startIso,
-          endIso,
-          selectedStatus,
-        ],
+    queryKey: [
+      isSelf ? "my-history" : "user-timeline",
+      activeGroup?.id,
+      userIdentifier,
+      startIso,
+      endIso,
+      selectedStatus,
+    ],
     enabled: !!token,
+    // The panel stays open while another user or group is picked.
+    placeholderData: (previous: HistoryRecord[] | undefined, previousQuery) =>
+      previousQuery?.queryKey[1] === activeGroup?.id &&
+      previousQuery?.queryKey[2] === userIdentifier
+        ? previous
+        : undefined,
     queryFn: async () => {
       const status = selectedStatus || undefined;
       const period = {
@@ -162,6 +169,9 @@ const UserTimelineModal = ({
       return response.history ?? EMPTY_HISTORY;
     },
   });
+
+  const isRefiltering = useDelayedFlag(isPlaceholderData);
+  const showSkeleton = isLoading || isRefiltering;
 
   const currentStatusStartTime = useMemo(() => {
     const userDate = parseSafeDate(user.last_update);
@@ -231,19 +241,15 @@ const UserTimelineModal = ({
       </header>
       <div className="p-3 bg-gray-50 border-b border-vgsgray/30 flex flex-col gap-3 shrink-0">
         <div className="relative">
-          <Suspense
-            fallback={<div className="h-8 bg-gray-200 animate-pulse rounded" />}
-          >
-            <DateRangePicker
-              label="Date Range"
-              icon={faCalendarDays}
-              startDate={startDate}
-              endDate={endDate}
-              onChange={([start, end]) =>
-                setDateRange(start && end ? [start, end] : todayRange())
-              }
-            />
-          </Suspense>
+          <DateRangePicker
+            label="Date Range"
+            icon={faCalendarDays}
+            startDate={startDate}
+            endDate={endDate}
+            onChange={([start, end]) =>
+              setDateRange(start && end ? [start, end] : todayRange())
+            }
+          />
         </div>
         <div className="flex items-center gap-2">
           <Input
@@ -272,62 +278,62 @@ const UserTimelineModal = ({
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-5 no-scrollbar bg-white">
-        {isLoading ? (
-          <div className="flex flex-col items-center py-10 text-vgsgray">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-vgsred mb-2"></div>
-            <span className="text-xs text-vgsblack/60">Loading history</span>
-          </div>
-        ) : (
-          <div className="relative">
-            {(showLive || history.length > 0) && (
-              <div className="absolute left-3.75 top-2 bottom-2 w-0.5 bg-gray-100 z-0"></div>
-            )}
-            {showLive && (
-              <div className="relative mb-10 pl-10">
-                <div
-                  className={`absolute left-0 top-1 w-8 h-8 rounded-full border-4 border-white shadow-md z-10 flex items-center justify-center ${STATUS_CONFIG[user.current_status ?? ""]?.classes || "bg-gray-400"}`}
-                >
-                  <FontAwesomeIcon
-                    icon={STATUS_CONFIG[user.current_status ?? ""]?.icon || faClock}
-                    className="text-[10px]"
-                  />
-                </div>
-
-                <div className="flex flex-col">
-                  <div className="flex items-center justify-between">
-                    <StatusBadge status={user.current_status} />
-                    <span className="text-xs font-medium text-green-700 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-                      Live
-                    </span>
-                  </div>
-                  {currentStatusStartTime ? (
-                    <div className="mt-2 rounded-lg p-3 border border-dotted border-vgsgray animate-in fade-in duration-300">
-                      <div className="text-xs text-vgsblack flex items-center gap-2">
-                        <FontAwesomeIcon
-                          icon={faHourglassHalf}
-                          className="text-green-600"
-                        />
-                        <span className="font-medium">Current time:</span>
-                        <span className="font-bold text-vgsblack tabular-nums">
-                          <LiveTimer startTime={currentStatusStartTime} />
-                        </span>
-                      </div>
-                      <div className="text-xs text-vgsblack mt-1 flex items-center gap-1">
-                        <span>Started at:</span>
-                        <span className="font-bold">
-                          {safeFormatTime(currentStatusStartTime)}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-2 p-3 text-xs text-vgsblack/60">
-                      Waiting for session data
-                    </div>
-                  )}
-                </div>
+        <div className="relative">
+          {(showLive || history.length > 0) && (
+            <div className="absolute left-3.75 top-2 bottom-2 w-0.5 bg-gray-100 z-0"></div>
+          )}
+          {showLive && (
+            <div className="relative mb-10 pl-10">
+              <div
+                className={`absolute left-0 top-1 w-8 h-8 rounded-full border-4 border-white shadow-md z-10 flex items-center justify-center ${STATUS_CONFIG[user.current_status ?? ""]?.classes || "bg-gray-400"}`}
+              >
+                <FontAwesomeIcon
+                  icon={STATUS_CONFIG[user.current_status ?? ""]?.icon || faClock}
+                  className="text-[10px]"
+                />
               </div>
-            )}
+
+              <div className="flex flex-col">
+                <div className="flex items-center justify-between">
+                  <StatusBadge status={user.current_status} />
+                  <span className="text-xs font-medium text-green-700 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
+                    Live
+                  </span>
+                </div>
+                {currentStatusStartTime ? (
+                  <div className="mt-2 rounded-lg p-3 border border-dotted border-vgsgray animate-in fade-in duration-300">
+                    <div className="text-xs text-vgsblack flex items-center gap-2">
+                      <FontAwesomeIcon
+                        icon={faHourglassHalf}
+                        className="text-green-600"
+                      />
+                      <span className="font-medium">Current time:</span>
+                      <span className="font-bold text-vgsblack tabular-nums">
+                        <LiveTimer startTime={currentStatusStartTime} />
+                      </span>
+                    </div>
+                    <div className="text-xs text-vgsblack mt-1 flex items-center gap-1">
+                      <span>Started at:</span>
+                      <span className="font-bold">
+                        {safeFormatTime(currentStatusStartTime)}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-2 p-3 text-xs text-vgsblack/60">
+                    Waiting for session data
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          <SkeletonSwap
+            loading={showSkeleton}
+            skeleton={
+              <TimelineSkeleton count={history.length} instant={isRefiltering} />
+            }
+          >
             <ul className="space-y-8">
               {history.map((item, index) => {
                 const normalizedStatus = item.status
@@ -382,8 +388,8 @@ const UserTimelineModal = ({
                 <p className="text-sm text-vgsblack/60">{emptyMessage}</p>
               </div>
             )}
-          </div>
-        )}
+          </SkeletonSwap>
+        </div>
       </div>
 
       <footer className="p-3 bg-vgsred text-center shrink-0">

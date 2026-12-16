@@ -19,15 +19,6 @@ export const staggerContainer = (
   },
 });
 
-export const panelVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, ease: "easeOut" },
-  },
-};
-
 export const pageVariants: Variants = {
   initial: { opacity: 0, x: 4, scale: 0.99 },
   animate: {

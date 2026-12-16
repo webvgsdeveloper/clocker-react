@@ -12,6 +12,7 @@ import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import Button from "../common/Button";
 import Input from "../common/Input";
 import Pin from "../common/Pin";
+import { SkeletonGroup, SkeletonText } from "../common/Skeleton";
 import api from "../../services/api";
 import { formatPermissionName } from "../../utils/formatters";
 import { useAuth } from "../../contexts/AuthContext";
@@ -151,9 +152,14 @@ const UserPermissionsSelector = memo(
         </header>
 
         {loading ? (
-          <div className="text-xs text-vgsblack animate-pulse py-4">
-            Loading group permissions...
-          </div>
+          <SkeletonGroup className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="rounded-lg border border-vgsgray/50 p-2">
+                <SkeletonText className="h-4 w-24" />
+                <SkeletonText className="h-3.5 w-full" />
+              </div>
+            ))}
+          </SkeletonGroup>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {allPermissions.map((perm) => {

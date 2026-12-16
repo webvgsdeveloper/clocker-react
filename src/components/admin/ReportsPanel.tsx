@@ -3,10 +3,10 @@ import { useState, useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { faBorderNone } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { motion, AnimatePresence } from "framer-motion";
 import api from "../../services/api";
-import Card from "../common/Card";
-import { fadeInUp, staggerContainer } from "../common/animations";
+import { useAuth } from "../../contexts/AuthContext";
+import { useDelayedFlag } from "../../hooks/useDelayedFlag";
+import { SkeletonSwap } from "../common/Skeleton";
 
 import { getPresetRange } from "../reports/analyticsConfig";
 import useReportData, { type MetricRow } from "../reports/useReportData";
@@ -14,6 +14,7 @@ import ReportFilterBar from "../reports/ReportFilterBar";
 import ReportCharts from "../reports/ReportCharts";
 import PayrollTable from "../reports/PayrollTable";
 import KPICards from "../reports/KPICards";
+import { ReportBodySkeleton } from "../reports/ReportsSkeleton";
 import type { ReportRow, Id, User } from "../../types";
 
 const defaultRange = (): [Date, Date] => {
@@ -31,11 +32,18 @@ interface AppliedFilters {
   status: string;
 }
 
+interface MetricsResult {
+  data?: MetricRow[];
+  // User these metrics were requested for.
+  user: string | number;
+}
+
 interface ReportsPanelProps {
   token: string | null;
 }
 
 const ReportsPanel = ({ token }: ReportsPanelProps) => {
+  const { activeGroup } = useAuth();
   const [dates, setDates] = useState<[Date | undefined, Date | undefined]>(
     defaultRange,
   );
@@ -50,21 +58,36 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
   });
 
   const { data: usersData } = useQuery({
-    queryKey: ["workgroup-users"],
+    queryKey: ["workgroup-users", activeGroup?.id],
     queryFn: () => api.getUsers(token, { limit: 1000 }),
     enabled: !!token,
   });
 
-  const { data: metrics, isLoading } = useQuery<{ data?: MetricRow[] }>({
-    queryKey: ["metrics", appliedFilters.dates, appliedFilters.user],
-    queryFn: async () =>
-      (await api.getMetrics(token, {
+  const {
+    data: metrics,
+    isLoading,
+    isPlaceholderData,
+  } = useQuery<MetricsResult>({
+    queryKey: [
+      "metrics",
+      activeGroup?.id,
+      appliedFilters.dates,
+      appliedFilters.user,
+    ],
+    queryFn: async () => {
+      const response = (await api.getMetrics(token, {
         startDate: appliedFilters.dates[0],
         endDate: appliedFilters.dates[1],
         userId: appliedFilters.user || null,
-      })) as { data?: MetricRow[] },
+      })) as { data?: MetricRow[] };
+      return { data: response.data, user: appliedFilters.user };
+    },
     enabled: !!token,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === activeGroup?.id ? previous : undefined,
   });
+  const isRefiltering = useDelayedFlag(isPlaceholderData);
+  const showSkeleton = isLoading || isRefiltering;
 
   const handleSync = () => {
     setActivePreset(null);
@@ -116,7 +139,8 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
     isSingleUser,
   } = useReportData({
     metrics,
-    appliedUser: appliedFilters.user,
+    // Follows the data on screen, not a selection that is still loading.
+    appliedUser: metrics?.user ?? appliedFilters.user,
     appliedStatus: appliedFilters.status,
     hiddenCats,
   });
@@ -127,42 +151,34 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
     [chartData.length],
   );
 
-  const hasData = !isLoading && chartData.length > 0;
-
   return (
-    <motion.div
-      variants={staggerContainer(0.1)}
-      initial="hidden"
-      animate="visible"
-      className="space-y-6"
-    >
-      <motion.div variants={fadeInUp}>
-        <ReportFilterBar
-          dates={dates}
-          setDates={setDates}
-          selectedUser={selectedUser}
-          setSelectedUser={setSelectedUser}
-          selectedStatus={selectedStatus}
-          setSelectedStatus={setSelectedStatus}
-          users={usersData?.users}
-          activePreset={activePreset ?? undefined}
-          onPreset={handlePreset}
-          onApply={handleSync}
-          onClear={handleClearFilters}
-          isLoading={isLoading}
-        />
-      </motion.div>
+    <div className="space-y-6">
+      <ReportFilterBar
+        dates={dates}
+        setDates={setDates}
+        selectedUser={selectedUser}
+        setSelectedUser={setSelectedUser}
+        selectedStatus={selectedStatus}
+        setSelectedStatus={setSelectedStatus}
+        users={usersData?.users}
+        activePreset={activePreset ?? undefined}
+        onPreset={handlePreset}
+        onApply={handleSync}
+        onClear={handleClearFilters}
+        isLoading={showSkeleton}
+      />
 
-      <AnimatePresence mode="wait">
-        {hasData ? (
-          <motion.div
-            key="report-body"
-            variants={fadeInUp}
-            initial="hidden"
-            animate="visible"
-            exit="hidden"
-            className="flex flex-col gap-6"
-          >
+      <SkeletonSwap
+        loading={showSkeleton}
+        skeleton={
+          <ReportBodySkeleton
+            isSingleUser={!!appliedFilters.user}
+            instant={isRefiltering}
+          />
+        }
+      >
+        {chartData.length > 0 ? (
+          <div className="flex flex-col gap-6">
             <KPICards chartData={chartData} isSingleUser={isSingleUser} />
             <ReportCharts
               chartData={chartData}
@@ -178,34 +194,15 @@ const ReportsPanel = ({ token }: ReportsPanelProps) => {
             {!isSingleUser && (
               <PayrollTable rows={chartData} onSelectEmployee={handleSelectEmployee} />
             )}
-          </motion.div>
-        ) : isLoading ? (
-          <motion.div
-            key="loader"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="space-y-6"
-          >
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i} className="h-24 animate-pulse bg-vgsgray/10" />
-              ))}
-            </div>
-            <Card className="h-80 animate-pulse bg-vgsgray/10" />
-          </motion.div>
-        ) : !isLoading && metrics?.data?.length === 0 ? (
-          <motion.div
-            key="no-data"
-            variants={fadeInUp}
-            className="flex items-center justify-center gap-x-3 rounded-xl border border-dashed border-vgsgray py-20 text-vgsgray"
-          >
+          </div>
+        ) : metrics?.data?.length === 0 ? (
+          <div className="flex items-center justify-center gap-x-3 rounded-xl border border-dashed border-vgsgray py-20 text-vgsgray">
             <FontAwesomeIcon icon={faBorderNone} />
             <span className="font-medium">No results found for this selection</span>
-          </motion.div>
+          </div>
         ) : null}
-      </AnimatePresence>
-    </motion.div>
+      </SkeletonSwap>
+    </div>
   );
 };
 

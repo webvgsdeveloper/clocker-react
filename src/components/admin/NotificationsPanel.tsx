@@ -210,7 +210,7 @@ const NotificationsPanel = ({ token }: NotificationsPanelProps) => {
   return (
     <>
       <motion.main
-        initial="hidden"
+        initial={false}
         animate="visible"
         variants={containerVariants}
         className="grid grid-cols-1 lg:grid-cols-2 gap-8"

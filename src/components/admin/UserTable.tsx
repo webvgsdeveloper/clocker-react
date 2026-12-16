@@ -1,17 +1,18 @@
 // src/components/admin/UserTable.tsx
-import { memo, useState, forwardRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { memo, useState } from "react";
+import { motion } from "framer-motion";
 import Button from "../common/Button";
 import Badge from "../common/Badge";
 import ConfirmationBox from "../common/ConfirmationBox";
 import { useAuth } from "../../contexts/AuthContext";
-import { tableRowVariants } from "../common/animations/lists";
+import { DURATION } from "../common/animations";
 import {
   faEdit,
   faTrash,
   faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons";
 import SortableHeader from "../common/SortableHeader";
+import { UserRowsSkeleton } from "./UserTableSkeleton";
 import type { AdminUser, Id } from "../../types";
 
 interface SortState {
@@ -28,72 +29,65 @@ interface UserRowProps {
 }
 
 const UserRow = memo(
-  forwardRef<HTMLTableRowElement, UserRowProps>(
-    ({ user, canEdit, canDelete, onDelete, onEdit }, ref) => {
-      return (
-        <motion.tr
-          ref={ref}
-          variants={tableRowVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="hover:bg-vgsgray/10 transition-colors border-b border-vgsgray/50 bg-vgswhite"
-        >
-          <td className="text-sm text-vgsblack px-6 py-4 font-mono">{user.cedula}</td>
-          <td className="text-sm text-vgsblack font-medium capitalize px-6 py-4">
-            {user.nombre}
-          </td>
-          <td className="text-center px-4 py-4">
-            <Badge variant="gray" size="sm" className="capitalize">
-              {user.rol}
-            </Badge>
-          </td>
-          <td className="text-center px-4 py-4">
-            <Badge variant={user.is_active ? "red" : "gray"} size="sm">
-              {user.is_active ? "Active" : "Inactive"}
-            </Badge>
-          </td>
-          <td className="text-center px-6 py-4 whitespace-nowrap">
-            <div className="flex justify-center gap-2">
-              {canEdit && (
-                <Button
-                  onClick={() => onEdit(user)}
-                  icon={faEdit}
-                  title="Edit user"
-                  aria-label="Edit user"
-                  variant="blue"
-                  animation="grow"
-                  className="text-xs py-1"
-                />
-              )}
-              {canDelete && (
-                <Button
-                  onClick={() => onDelete(user)}
-                  icon={faTrash}
-                  title="Delete user"
-                  aria-label="Delete user"
-                  variant="red"
-                  animation="grow"
-                  className="text-xs py-1"
-                />
-              )}
-              {!canDelete && !canEdit && (
-                <span className="text-[10px] text-vgsgray italic">
-                  No permissions
-                </span>
-              )}
-            </div>
-          </td>
-        </motion.tr>
-      );
-    },
-  ),
+  ({ user, canEdit, canDelete, onDelete, onEdit }: UserRowProps) => {
+    return (
+      <tr className="hover:bg-vgsgray/10 transition-colors border-b border-vgsgray/50 bg-vgswhite">
+        <td className="text-sm text-vgsblack px-6 py-4 font-mono">{user.cedula}</td>
+        <td className="text-sm text-vgsblack font-medium capitalize px-6 py-4">
+          {user.nombre}
+        </td>
+        <td className="text-center px-4 py-4">
+          <Badge variant="gray" size="sm" className="capitalize">
+            {user.rol}
+          </Badge>
+        </td>
+        <td className="text-center px-4 py-4">
+          <Badge variant={user.is_active ? "red" : "gray"} size="sm">
+            {user.is_active ? "Active" : "Inactive"}
+          </Badge>
+        </td>
+        <td className="text-center px-6 py-4 whitespace-nowrap">
+          <div className="flex justify-center gap-2">
+            {canEdit && (
+              <Button
+                onClick={() => onEdit(user)}
+                icon={faEdit}
+                title="Edit user"
+                aria-label="Edit user"
+                variant="blue"
+                animation="grow"
+                className="text-xs py-1"
+              />
+            )}
+            {canDelete && (
+              <Button
+                onClick={() => onDelete(user)}
+                icon={faTrash}
+                title="Delete user"
+                aria-label="Delete user"
+                variant="red"
+                animation="grow"
+                className="text-xs py-1"
+              />
+            )}
+            {!canDelete && !canEdit && (
+              <span className="text-[10px] text-vgsgray italic">
+                No permissions
+              </span>
+            )}
+          </div>
+        </td>
+      </tr>
+    );
+  },
 );
 
 UserRow.displayName = "UserRow";
 
 interface UserTableProps {
   users: AdminUser[];
+  isLoading?: boolean;
+  isRefiltering?: boolean;
   onDelete: (userId: Id) => void;
   onEdit: (user: AdminUser) => void;
   sorting?: SortState | null;
@@ -106,7 +100,15 @@ interface ConfirmConfig {
 }
 
 const UserTable = memo(
-  ({ users, onDelete, onEdit, sorting, onSort }: UserTableProps) => {
+  ({
+    users,
+    isLoading = false,
+    isRefiltering = false,
+    onDelete,
+    onEdit,
+    sorting,
+    onSort,
+  }: UserTableProps) => {
     const { can } = useAuth();
     const canEdit = can("Edit Users");
     const canDelete = can("Delete Users");
@@ -130,7 +132,10 @@ const UserTable = memo(
     };
 
     return (
-      <div className="overflow-x-auto md:scrollbar-none shadow-sm rounded-lg border border-vgsgray/30 bg-vgswhite">
+      <div
+        aria-busy={isLoading || isRefiltering}
+        className="overflow-x-auto md:scrollbar-none shadow-sm rounded-lg border border-vgsgray/30 bg-vgswhite"
+      >
         <table className="min-w-full border-collapse">
           <thead>
             <tr>
@@ -166,8 +171,15 @@ const UserTable = memo(
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-vgsgray/50">
-            <AnimatePresence initial={false} mode="sync">
+          {isLoading || isRefiltering ? (
+            <UserRowsSkeleton count={users.length} instant={isRefiltering} />
+          ) : (
+            <motion.tbody
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: DURATION.fast }}
+              className="divide-y divide-vgsgray/50"
+            >
               {users.length > 0 ? (
                 users.map((user) => (
                   <UserRow
@@ -180,23 +192,17 @@ const UserTable = memo(
                   />
                 ))
               ) : (
-                <motion.tr
-                  key="empty"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="bg-vgswhite"
-                >
+                <tr className="bg-vgswhite">
                   <td
                     colSpan={5}
                     className="py-10 text-center text-sm text-vgsblack/60"
                   >
                     No users to display
                   </td>
-                </motion.tr>
+                </tr>
               )}
-            </AnimatePresence>
-          </tbody>
+            </motion.tbody>
+          )}
         </table>
 
         <ConfirmationBox

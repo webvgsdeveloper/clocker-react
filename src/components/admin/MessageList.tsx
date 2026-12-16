@@ -2,6 +2,7 @@
 import type { Ref } from "react";
 import { AnimatePresence } from "framer-motion";
 import ChatMessageItem from "./ChatMessageItem";
+import { MessagesSkeleton } from "./ChatSkeleton";
 import type { MediaPreviewFile } from "../common/MediaMessage";
 import type { ChatMessageRow, Id } from "../../types";
 
@@ -29,6 +30,7 @@ const dateLabel = (iso: DateInput) => {
 
 interface MessageListProps {
   messages: ChatMessageRow[];
+  isLoading?: boolean;
   currentUserId?: Id;
   onPreview: (file: MediaPreviewFile) => void;
   scrollRef?: Ref<HTMLDivElement>;
@@ -36,12 +38,18 @@ interface MessageListProps {
 
 const MessageList = ({
   messages,
+  isLoading = false,
   currentUserId,
   onPreview,
   scrollRef,
 }: MessageListProps) => (
-  <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-vgsgray/5 p-4">
-    {messages.length === 0 ? (
+  <div
+    aria-busy={isLoading}
+    className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-vgsgray/5 p-4"
+  >
+    {isLoading ? (
+      <MessagesSkeleton />
+    ) : messages.length === 0 ? (
       <div className="flex h-full items-center justify-center py-12 text-center">
         <p className="text-xs font-medium text-vgsgray">
           No messages yet. Send a message to start the conversation.

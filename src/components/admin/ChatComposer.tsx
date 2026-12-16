@@ -17,7 +17,7 @@ import {
 import Button from "../common/Button";
 import Input from "../common/Input";
 import Badge from "../common/Badge";
-import LoadingFallback from "../common/LoadingFallback";
+import Skeleton, { SkeletonGroup } from "../common/Skeleton";
 
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
 // Type-only import keeps the picker lazily split.
@@ -72,7 +72,16 @@ const ChatComposer = ({ onSend }: ChatComposerProps) => {
         >
           <Suspense
             fallback={
-              <LoadingFallback title="Emojis" message="Loading emojis…" height="350px" />
+              <div className="h-87.5 w-75 max-w-full overflow-hidden rounded-lg border border-vgsgray/30 bg-vgswhite p-3">
+                <SkeletonGroup>
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <div className="mt-4 grid grid-cols-7 gap-3">
+                    {Array.from({ length: 49 }, (_, i) => (
+                      <Skeleton key={i} className="aspect-square rounded-full" />
+                    ))}
+                  </div>
+                </SkeletonGroup>
+              </div>
             }
           >
             <EmojiPicker
